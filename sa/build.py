@@ -74,9 +74,9 @@ rep('<div class="stack">${profileFields(S.meDoc)}<div><button class="btn primary
 rep('    case"profile":return openProfile();', '    case"profile":return openProfile();\n    case"signOut":return window.__signOut&&window.__signOut();')
 
 # a contact's email is what lets them sign in (access/{email})
-rep('if(key==="new"){const ref=await S.db.collection("contacts").add(full);await savePersonAccess("c:"+ref.id)}else{await S.db.doc("contacts/"+key.slice(2)).set(full);await savePersonAccess(key)}}',
+rep('if(key==="new"){const ref=await S.db.collection("contacts").add(full);key="c:"+ref.id;await savePersonAccess(key)}else{await S.db.doc("contacts/"+key.slice(2)).update(full);await savePersonAccess(key)}}',
     'const oldEmail=key==="new"?"":low(S.contacts[key.slice(2)]?.email);let cid;'
-    'if(key==="new"){const ref=await S.db.collection("contacts").add(full);cid=ref.id}else{cid=key.slice(2);await S.db.doc("contacts/"+cid).set(full)}'
+    'if(key==="new"){const ref=await S.db.collection("contacts").add(full);cid=ref.id;key="c:"+cid}else{cid=key.slice(2);await S.db.doc("contacts/"+cid).update(full)}'
     'await savePersonAccess("c:"+cid);await syncAccess(cid,oldEmail,low(full.email),full.name)}')
 rep("async function deleteContact(id){try{",
     'async function syncAccess(cid,oldEmail,email,name){ // the sign-in allow list follows the contact\'s email\n'

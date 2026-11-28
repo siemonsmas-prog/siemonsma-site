@@ -295,6 +295,16 @@ details.cols .pop input{width:18px;height:18px;accent-color:var(--accent);margin
 .fact div{display:grid;min-width:0}
 .fact small{color:var(--muted);font-size:.78rem}
 .fact b{font-size:1.02rem;overflow-wrap:anywhere}
+.fact-click{cursor:pointer;position:relative;transition:border-color .15s}
+.fact-click:hover,.fact-click:focus-visible{border-color:var(--accent,#4a90e2);outline:none}
+.fact-click .ef-pen{position:absolute;top:6px;right:9px;color:var(--muted);font-size:.85rem;opacity:0;transition:opacity .15s}
+.fact-click:hover .ef-pen,.fact-click:focus-visible .ef-pen{opacity:1}
+.ef-map{font-size:.8rem;font-weight:500;margin-left:4px}
+.ef-add{color:var(--muted);font-weight:500;font-style:italic}
+.fact-edit{align-items:flex-start;border-color:var(--accent,#4a90e2);grid-column:1/-1}
+.fact-edit .ef-in{width:100%;margin-top:4px;font:inherit;box-sizing:border-box}
+.stepper .stp-btn{background:none;border:0;font:inherit;color:inherit;cursor:pointer;border-radius:8px}
+.stepper .stp-btn:hover{color:var(--ink,inherit);background:var(--sunk)}
 @media (max-width:420px){.facts{grid-template-columns:1fr}}
 .qlinks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .qlinks button{display:grid;justify-items:center;gap:6px;padding:12px 6px;background:var(--sunk);border:1px solid var(--line);border-radius:var(--r);cursor:pointer;font-size:.82rem;color:var(--ink)}
@@ -1172,18 +1182,41 @@ async function saveWizard(){
 }
 
 /* ---------- project detail ---------- */
-function openProject(id,tab){S.uEdit=null;
+function openProject(id,tab){S.uEdit=null;S.editFact=null;
   S.unsubs.forEach(u=>u());S.unsubs=[];S.open=id;S.openTab=tab||"overview";S.updates=[];S.questions=[];S.aiText="";S.openPhases=null;
   const base=S.db.doc("projects/"+id);
   S.unsubs.push(base.collection("updates").orderBy("at","desc").limit(100).onSnapshot(s=>{S.updates=s.docs.map(d=>({id:d.id,...d.data()}));if(layer.dataset.view==="project")renderSheet()},e=>console.warn(e)));
   markSeen(id);
   layer.dataset.view="project";renderSheet();document.querySelectorAll("tr[data-open]").forEach(tr=>tr.classList.toggle("sel",tr.dataset.open===id))}
+function factEditor(p,k){const d=p.details||{},inp=(id,type,val,ph,extra="")=>`<input class="ef-in" id="${id}" type="${type}" value="${esc(val??"")}" placeholder="${esc(ph||"")}" ${extra}>`;
+  if(k==="bldg"){const cur=bldgOf(p.location),opts=BUILDINGS.map(b=>`<option value="${esc(b.name)}" ${cur&&cur.name===b.name?"selected":""}>Building ${esc(b.name)}</option>`).join("");
+    return `<select class="ef-in" id="efIn" onchange="document.getElementById('efIn3').hidden=this.value!=='__other'"><option value="">None</option>${opts}<option value="__other" ${!cur&&p.location?"selected":""}>Other…</option></select>${inp("efIn3","text",!cur?p.location:"","Other building or place",cur||!p.location?"hidden":"")}${inp("efIn2","text",p.area,"Area (optional), e.g. North side")}`}
+  if(k==="addr")return inp("efIn","text",p.address,"Street, City ST ZIP")+inp("efIn2","number",p.taxRate,"Sales tax %",'step="0.1" min="0"');
+  if(k==="budget")return inp("efIn","number",d.cost&&!d.budget?d.cost:d.budget,"Amount in dollars",'step="0.01" min="0"');
+  if(k==="due")return inp("efIn","date",String(p.dueDate||"").slice(0,10),"");
+  if(k==="lead"){const names=[...new Set(Object.values(S.people||{}).map(x=>x?.name).filter(Boolean))].sort();return inp("efIn","text",p.lead,"Who's leading this","list=\"efLeads\"")+`<datalist id="efLeads">${names.map(n=>`<option value="${esc(n)}">`).join("")}</datalist>`}
+  if(k==="pct")return inp("efIn","number",p.percent||0,"0–100",'min="0" max="100" step="5"');
+  if(k==="job")return inp("efIn","text",p.jobNumber,"e.g. 26-86");
+  if(k==="vendor"){const v=p.vendor||{};return inp("efIn","text",v.company,"Company")+inp("efIn2","text",v.contact,"Contact name")+inp("efIn3","tel",v.phone,"Phone")+inp("efIn4","email",v.email,"Email")}
+  return ""}
+async function saveFact(k){const p=curProject();if(!p)return;const g=id=>(document.getElementById(id)?.value??"").trim();let u={},msg="Saved";
+  if(k==="bldg"){const sel=g("efIn"),b=sel&&sel!=="__other"?BUILDINGS.find(x=>x.name===sel):null;
+    if(b)u={location:b.name,address:b.address,taxRate:b.tax};else u={location:sel==="__other"?g("efIn3"):""};u.area=g("efIn2");msg="Building saved"}
+  else if(k==="addr"){const t=g("efIn2");u={address:g("efIn"),taxRate:t===""?null:Number(t)};msg="Address saved"}
+  else if(k==="budget"){const v=g("efIn"),n=v===""?"":Number(v);if(v!==""&&!isFinite(n))return toast("Enter a dollar amount.");const d=p.details||{};u={[d.cost&&!d.budget?"details.cost":"details.budget"]:n};msg="Budget saved"}
+  else if(k==="due"){u={dueDate:g("efIn")};msg="Target date saved"}
+  else if(k==="lead"){u={lead:g("efIn")};msg="Lead saved"}
+  else if(k==="pct"){const n=Number(g("efIn"));if(!isFinite(n))return toast("Enter a number from 0 to 100.");u={percent:Math.max(0,Math.min(100,Math.round(n)))};msg="Set to "+u.percent+"% complete"}
+  else if(k==="job"){u={jobNumber:g("efIn")};msg="Job number saved"}
+  else if(k==="vendor"){const v={company:g("efIn"),contact:g("efIn2"),phone:g("efIn3"),email:g("efIn4")};u={vendor:vendorOf(v)};msg="Vendor saved"}
+  try{await S.db.doc("projects/"+p.id).update({...u,updatedAt:now()});S.editFact=null;renderSheet();toast(msg)}catch(err){toast(friendly(err))}}
+async function setPhase(ph){const p=curProject();if(!p||p.phase===ph)return;try{await S.db.doc("projects/"+p.id).update({phase:ph,updatedAt:now()});toast("Phase set to "+ph)}catch(err){toast(friendly(err))}}
 function curProject(){return S.projects.find(p=>p.id===S.open)}
 function renderSheet(){
   const p=curProject();if(!p)return;
   S.questions=S.allQs.filter(q=>q.projectId===p.id);
   const keep=layer.querySelector(".sheet")?.scrollTop||0;
-  const drafts={};layer.querySelectorAll("textarea[id],input[type=text][id]").forEach(el=>drafts[el.id]=el.value);
+  const drafts={};layer.querySelectorAll("textarea[id],input[type=text][id],.ef-in[id]").forEach(el=>drafts[el.id]=el.value);
   const focusId=S.refocus||document.activeElement?.id;S.refocus=null;
   const c=CATS[p.category],isLead=S.isOwner;
   const tabs=[["overview","Overview"],["updates","Updates ("+S.updates.length+")"],["checklist","Checklist"],["files","Files ("+S.allFiles.filter(f=>f.projectId===p.id).length+")"],["questions","Questions ("+S.questions.length+")"],...(isLead?[["team","Who can see this ("+viewersOf(p).length+")"]]:[])];
@@ -1193,22 +1226,23 @@ function renderSheet(){
     const last=S.updates[0];
     const phs=phasesFor(p.category).filter(x=>x!=="Warranty"||p.phase==="Warranty"),pi=phs.indexOf(p.phase),done=p.status==="Complete";
     const fact=(ic,l,v,g)=>v?`<div${g?glowAt(p,g,"fact"):` class="fact"`}>${ic}<div><small>${l}</small><b>${v}</b></div></div>`:"";
+    const ef=(ic,l,v,k,g)=>!isLead?fact(ic,l,v,g):S.editFact===k?`<div class="fact fact-edit">${ic}<div><small>${l}</small>${factEditor(p,k)}<span class="row" style="gap:6px;margin-top:6px"><button class="btn small primary" data-efsave="${k}">Save</button><button class="btn small ghost" data-efcancel="1">Cancel</button></span></div></div>`:`<div${g?glowAt(p,g,"fact fact-click"):` class="fact fact-click"`} data-efact="${k}" role="button" tabindex="0" title="Click to edit ${l.toLowerCase()}">${ic}<div><small>${l}</small><b>${v||`<span class="ef-add">Add</span>`}</b></div><span class="ef-pen" aria-hidden="true">✎</span></div>`;
     const nf=S.allFiles.filter(f=>f.projectId===p.id).length;
     const att=S.isOwner?attnOf(p):[];
     body=`<div class="stack">
       ${att.length?`<div class="attn-box glow glow-${GLOW_LVL(att[0])}"><b>Needs attention</b><span class="why">${att.map(x=>`<span class="pill ${x.cls}">${esc(x.t)}</span>`).join("")}</span></div>`:""}
-      ${phs.length?`<div class="stepper" aria-label="Phase">${phs.map((x,i)=>`<div class="stp ${done||i<pi?"done":i===pi?"cur":""}"><span class="dot"></span>${esc(x)}</div>`).join("")}</div>`:""}
+      ${phs.length?`<div class="stepper" aria-label="Phase">${phs.map((x,i)=>isLead?`<button type="button" class="stp stp-btn ${done||i<pi?"done":i===pi?"cur":""}" data-setphase="${esc(x)}" title="Set phase to ${esc(x)}"><span class="dot"></span>${esc(x)}</button>`:`<div class="stp ${done||i<pi?"done":i===pi?"cur":""}"><span class="dot"></span>${esc(x)}</div>`).join("")}</div>`:""}
       <div class="facts">
-        ${fact(IC.bldg,"Building",esc(locLabel(p)))}
-        ${fact(IC.bldg,"Address",p.address?mapsLink(p.address)+(p.taxRate!=null&&p.taxRate!==""?` <small style="display:inline">· ${esc(p.taxRate)}% tax</small>`:""):"")}
+        ${ef(IC.bldg,"Building",esc(locLabel(p)),"bldg")}
+        ${ef(IC.bldg,"Address",p.address?(isLead?esc(p.address)+` <a class="ef-map" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.address)}" target="_blank" rel="noopener">Map</a>`:mapsLink(p.address))+(p.taxRate!=null&&p.taxRate!==""?` <small style="display:inline">· ${esc(p.taxRate)}% tax</small>`:""):"","addr")}
         ${fact(IC.target,"Status",isLead?statusSelect(p):statusPill(p.status),"status")}
-        ${fact(IC.dollar,p.details?.cost&&!p.details?.budget?"Cost":"Budget",budgetOf(p)?money(budgetOf(p)):"")}
+        ${ef(IC.dollar,p.details?.cost&&!p.details?.budget?"Cost":"Budget",budgetOf(p)?money(budgetOf(p)):"","budget")}
         ${fact(IC.flag,"Priority",isLead?prioSelect(p):prioPill(p.priority),"prio")}
-        ${fact(IC.cal,"Target date",fmtDate(p.dueDate)||(attnOf(p).some(x=>x.f==="due")?"—":""),"due")}
-        ${fact(IC.user,"Project lead",esc(p.lead))}
-        ${S.isOwner?fact(IC.user,"Contractor / vendor",vendorHTML(p.vendor)):""}
-        ${fact(IC.pct,"Complete",(p.percent||0)+"%")}
-        ${fact(IC.hash,"Job number or FA#",esc(p.jobNumber))}
+        ${ef(IC.cal,"Target date",fmtDate(p.dueDate)||(attnOf(p).some(x=>x.f==="due")?"—":""),"due","due")}
+        ${ef(IC.user,"Project lead",esc(p.lead),"lead")}
+        ${S.isOwner?ef(IC.user,"Contractor / vendor",vendorHTML(p.vendor),"vendor"):""}
+        ${ef(IC.pct,"Complete",(p.percent||0)+"%","pct")}
+        ${ef(IC.hash,"Job number or FA#",esc(p.jobNumber),"job")}
       </div>
       <div class="prog" aria-label="${p.percent||0}% complete"><i style="width:${p.percent||0}%"></i></div>
       ${!isLead?reqUpdHTML(p):isDue(p)?`<div class="notice">Update due. ${esc(whyDue(p))}. ${asksHTML(p)}<button class="btn primary small" data-update="${p.id}">Give update</button></div>`:`<div><span${glowAt(p,"upd","gw")}><button class="btn primary" data-update="${p.id}">${IC.pen}Post an update</button></span></div>`}
@@ -1561,7 +1595,8 @@ function openContact(key){
     <div class="row" style="align-items:start"><div style="flex:1;min-width:160px">${f("phone","Phone","","inputmode=\"tel\"")}</div><div style="flex:1;min-width:160px">${f("email","Email","","inputmode=\"email\"")}</div></div>
     <div class="field"><label for="ct_notes">Notes</label><textarea id="ct_notes" placeholder="e.g. Best reached after 2 PM; handles Building K">${esc(c.notes||"")}</textarea></div>
     ${isP&&id!==S.me?personAccessHTML(id):!isP?personAccessHTML(key==="new"?"":key):""}
-    <div class="row"><button class="btn primary" data-csave="${esc(key)}">Save</button>${key.startsWith("c:")?`<button class="btn ghost" data-cdel="${esc(id)}">Delete contact</button>`:""}</div>
+    <div class="row"><button class="btn primary" data-csave="${esc(key)}">Save</button>${!isP?`<button class="btn" data-cinvite="${esc(key)}" title="Saves this contact, lets them sign in, and opens an invite email in your mail app">${c.invitedAt?"Resend invite":"Send invite"}</button>`:""}${key.startsWith("c:")?`<button class="btn ghost" data-cdel="${esc(id)}">Delete contact</button>`:""}</div>
+    ${!isP?(c.invitedAt?invitedLine(c):`<span class="hint">Send invite saves this contact, lets them sign in with the email above, and opens a ready-to-send email in your mail app listing the projects you've checked.</span>`):""}
   </div>`)}
 function personAccessHTML(id){
   const gs=Object.keys(S.groups).sort((a,b)=>groupLabel(a).localeCompare(groupLabel(b)));
@@ -1576,7 +1611,7 @@ async function savePersonAccess(id){
   const wantP=new Set([...document.querySelectorAll('input[name="pp"]')].filter(x=>x.checked).map(x=>x.value));
   for(const p of S.allProjects){const m=p.members||[];const has=m.includes(id);
     if(has!==wantP.has(p.id))await S.db.doc("projects/"+p.id).update({members:has?m.filter(x=>x!==id):[...m,id],updatedAt:now()})}}
-async function saveContact(key){
+async function saveContact(key,opt={}){
   const v=k=>document.getElementById("ct_"+k)?.value.trim()||"";
   const body={company:v("company"),department:v("department"),phone:v("phone"),email:v("email"),notes:v("notes")};
   try{
@@ -1584,8 +1619,43 @@ async function saveContact(key){
       await S.db.doc("people/"+pid).update({...body,name:v("name"),role:segVal(document.getElementById("ct_roleSeg"))||S.people[pid]?.role||"Other",title:v("title")});
       if(pid!==S.me)await savePersonAccess(pid)}
     else{if(!v("name"))return toast("Add a name.");const full={...body,name:v("name"),role:v("role"),updatedAt:now()};
-      if(key==="new"){const ref=await S.db.collection("contacts").add(full);await savePersonAccess("c:"+ref.id)}else{await S.db.doc("contacts/"+key.slice(2)).set(full);await savePersonAccess(key)}}
-    toast("Saved");renderGroups()}catch(e){toast(friendly(e))}}
+      if(key==="new"){const ref=await S.db.collection("contacts").add(full);key="c:"+ref.id;await savePersonAccess(key)}else{await S.db.doc("contacts/"+key.slice(2)).update(full);await savePersonAccess(key)}}
+    if(opt.quiet)return key;toast("Saved");renderGroups();return key}catch(e){toast(friendly(e));return null}}
+/* ---------- email invites (opens a filled-in email in the owner's own mail app) ---------- */
+const TRACKER_LINK="https://siemonsma.org/tracker/";
+async function inviteContact(key){
+  const v=k=>document.getElementById("ct_"+k)?.value.trim()||"";
+  const name=v("name"),email=low(v("email"));
+  if(!name)return toast("Add their name first.");
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))return toast("Add their email address first.");
+  const pp=new Set([...document.querySelectorAll('input[name="pp"]:checked')].map(x=>x.value));
+  const pg=new Set([...document.querySelectorAll('input[name="pg"]:checked')].map(x=>x.value));
+  const projs=S.allProjects.filter(p=>p.status!=="Complete"&&(pp.has(p.id)||(p.groups||[]).some(g=>pg.has(g)))).sort((a,b)=>String(a.name).localeCompare(String(b.name)));
+  if(!projs.length)return toast("Check at least one project (or a group) they should see, then tap Send invite.");
+  const k=await saveContact(key,{quiet:true});if(!k)return;const cid=k.slice(2);
+  try{await S.db.doc("access/"+email).set({contact:cid,name,at:now()});await S.db.doc("contacts/"+cid).update({invitedAt:now(),invitedEmail:email})}catch(e){return toast(friendly(e))}
+  const first=name.split(/\s+/)[0],me=S.people[S.me]?.name||"Clint Siemonsma",title=S.people[S.me]?.title||"Facilities Manager";
+  const list=projs.map(p=>"  • "+p.name+(p.jobNumber?" (Job "+p.jobNumber+")":"")+(locLabel(p)?" – "+(bldgOf(p.location)?"Building ":"")+locLabel(p):"")).join("\n");
+  const subject="You're invited: Harvard Integrations Facilities project tracker";
+  const body=`Hi ${first},
+
+I've added you to our Facilities project tracker so you can follow the project${projs.length>1?"s":""} you're involved in:
+
+${list}
+
+To get in:
+  1. Go to ${TRACKER_LINK}
+  2. Tap "Create your account" and use this email address: ${email}
+  3. Verify your email, then sign in.
+
+You'll see each project's status, schedule and updates, and you can ask questions right on the project. You'll only see the projects I've shared with you.
+
+Thanks,
+${me}
+${title}, Harvard Integrations`;
+  const a=document.createElement("a");a.href=`mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;a.click();
+  toast(name+" can sign in now. Your invite email is open and ready to send.");openContact(k)}
+const invitedLine=c=>c?.invitedAt?`<span class="meta">Invited ${esc(fmtDate(c.invitedAt))}${c.invitedEmail?" at "+esc(c.invitedEmail):""}</span>`:"";
 async function deleteContact(id){try{for(const g of Object.keys(S.groups)){const m=S.groups[g].members||[];if(m.includes("c:"+id))await S.db.doc("groups/"+g).update({members:m.filter(x=>x!=="c:"+id)})}for(const p of S.allProjects){const m=p.members||[];if(m.includes("c:"+id))await S.db.doc("projects/"+p.id).update({members:m.filter(x=>x!=="c:"+id)})}await S.db.doc("contacts/"+id).delete();toast("Contact deleted");renderGroups()}catch(e){toast(friendly(e))}}
 async function saveGroup(gid){
   const name=document.getElementById("gn_"+gid).value.trim();if(!name)return toast("Give the group a name.");
@@ -1631,6 +1701,11 @@ document.addEventListener("click",async e=>{
   const cm=document.getElementById("colsMenu");if(cm?.open&&!t.closest("#colsMenu"))cm.open=false;
   if(t.closest('a[data-act="home"]'))e.preventDefault();
   if(t.closest?.("select.prio-sel"))return;
+  if(t.closest?.(".fact-edit")&&!t.closest("[data-efsave],[data-efcancel],a"))return;
+  const efa=t.closest?.("[data-efact]");if(efa&&!t.closest("a")){layer.querySelectorAll(".ef-in[id]").forEach(el=>el.removeAttribute("id"));S.editFact=efa.dataset.efact;S.refocus="efIn";return renderSheet()}
+  const efs=t.closest?.("[data-efsave]");if(efs)return saveFact(efs.dataset.efsave);
+  if(t.closest?.("[data-efcancel]")){S.editFact=null;return renderSheet()}
+  const sph=t.closest?.("[data-setphase]");if(sph)return setPhase(sph.dataset.setphase);
   if(t.classList?.contains("scrim")){if(layer.dataset.view==="update"&&S.updFor)return openProject(S.updFor);return closeSheet()}
   const srt=t.closest("[data-sort]");if(srt){setSort(srt.dataset.sort);return render()}
   const pt=t.closest("[data-pgtab]");if(pt){S.pgTab=pt.dataset.pgtab;return renderGroups()}
@@ -1669,7 +1744,7 @@ document.addEventListener("click",async e=>{
     if(d.rqnoyes)return decideReq(d.rqnoyes,{status:"declined",declineNote:document.getElementById("rqnoText")?.value.trim()||"",decidedAt:now()},"Request declined");
     if(d.rqreopen)return decideReq(d.rqreopen,{status:"new",declineNote:"",decidedAt:""},"Moved back to New");
     if(d.rqdel){if(!d.armed){d.armed="1";rq.textContent="Tap again to delete";return}try{await S.db.doc("requests/"+d.rqdel).delete();toast("Request deleted")}catch(err){toast(friendly(err))}return}}
-  const b=t.closest("[data-vis],[data-copy],[data-cedit],[data-csave],[data-cdel],[data-fdel],[data-gsave],[data-gdel],[data-layout],[data-act],[data-open],[data-update],[data-filter],[data-tab],[data-cat],[data-answer],[data-remove],[data-chk]");if(!b)return;
+  const b=t.closest("[data-vis],[data-copy],[data-cedit],[data-csave],[data-cinvite],[data-cdel],[data-fdel],[data-gsave],[data-gdel],[data-layout],[data-act],[data-open],[data-update],[data-filter],[data-tab],[data-cat],[data-answer],[data-remove],[data-chk]");if(!b)return;
   const a=b.dataset.act;
   if(b.dataset.update){e.stopPropagation();return openUpdate(b.dataset.update)}
   if(b.dataset.vis)return openProject(b.dataset.vis,"team");
@@ -1677,6 +1752,7 @@ document.addEventListener("click",async e=>{
   if(b.dataset.copy!=null){const v=b.dataset.copy;try{await navigator.clipboard.writeText(v);toast("Copied")}catch(err){const sp=b.previousElementSibling;const r=document.createRange();r.selectNodeContents(sp);const sel=getSelection();sel.removeAllRanges();sel.addRange(r);toast("Selected. Press copy on your device.")}return}
   if(b.dataset.cedit)return openContact(b.dataset.cedit);
   if(b.dataset.csave)return saveContact(b.dataset.csave);
+  if(b.dataset.cinvite)return inviteContact(b.dataset.cinvite);
   if(b.dataset.cdel)return deleteContact(b.dataset.cdel);
   if(b.dataset.fdel)return deleteFile(b.dataset.fdel);
   if(b.dataset.gsave)return saveGroup(b.dataset.gsave);
@@ -1744,6 +1820,8 @@ document.addEventListener("change",async e=>{
   if(e.target.dataset?.col){const on=colsOn();e.target.checked?on.add(e.target.dataset.col):on.delete(e.target.dataset.col);try{localStorage.setItem("cols",JSON.stringify([...on]))}catch(err){}S.colsOpen=true;render();S.colsOpen=false;return}
   if(e.target.id==="vpAdd"&&e.target.value&&W){W.d.members=[...(W.d.members||[]),e.target.value];wizardCollect();renderWizard();setTimeout(()=>document.getElementById("vpAdd")?.focus(),0);return}if(e.target.dataset?.pstatus){const id=e.target.dataset.pstatus,v=e.target.value;try{await S.db.doc("projects/"+id).update({status:v,updatedAt:now()});toast("Status set to "+v)}catch(err){toast(friendly(err))}return}if(e.target.dataset?.prio){const id=e.target.dataset.prio,v=e.target.value;try{await S.db.doc("projects/"+id).update({priority:v,updatedAt:now()});toast("Urgency set to "+v)}catch(err){toast(friendly(err))}return}if(e.target.id==="fileIn"&&e.target.files.length){const n=await uploadFiles(S.open,e.target.files,"");if(n.length)toast(n.length+" file"+(n.length>1?"s":"")+" added")}});
 document.addEventListener("keydown",e=>{
+  if(S.editFact&&e.target.closest?.(".fact-edit")){if(e.key==="Enter"){e.preventDefault();saveFact(S.editFact);return}if(e.key==="Escape"){e.preventDefault();S.editFact=null;renderSheet();return}}
+  if(e.key==="Enter"&&e.target.dataset?.efact){e.preventDefault();e.target.click();return}
   if(e.key==="Escape"&&layer.dataset.view){W=null;closeSheet()}
   if(e.key==="Enter"&&e.target.classList?.contains("card"))e.target.click();
   if(e.key==="Enter"&&e.target.id?.startsWith("ans_"))answerQ(e.target.id.slice(4));
