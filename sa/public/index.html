@@ -19,7 +19,7 @@
   --accent:#3d8bff; --accent-ink:#ffffff; --blue:#5c9dff; --bar:#3d8bff; --bar-ink:#ffffff;
   --ok:#41d07f; --warn:#f3b53f; --bad:#ff6363; --idle:#a3b0c2;
   --ok-bg:rgba(65,208,127,.16); --warn-bg:rgba(243,181,63,.16); --bad-bg:rgba(255,99,99,.16); --idle-bg:rgba(163,176,194,.14);
-  --c-con:#ffa463; --c-con-bg:rgba(255,164,99,.15); --c-mnt:#7db2ff; --c-mnt-bg:rgba(125,178,255,.15); --c-cus:#4fd6bd; --c-cus-bg:rgba(79,214,189,.15); --c-pur:#b99bff; --c-pur-bg:rgba(185,155,255,.15);
+  --c-con:#ffa463; --c-con-bg:rgba(255,164,99,.15); --c-mnt:#7db2ff; --c-mnt-bg:rgba(125,178,255,.15); --c-cus:#4fd6bd; --c-cus-bg:rgba(79,214,189,.15); --c-pur:#b99bff; --c-pur-bg:rgba(185,155,255,.15); --c-hir:#f5d36b; --c-hir-bg:rgba(245,211,107,.15); --c-ven:#ff8fb3; --c-ven-bg:rgba(255,143,179,.15);
   --display:"Archivo","Arial Narrow",Arial,sans-serif;
   --body:"Archivo",system-ui,-apple-system,"Segoe UI",sans-serif;
   --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
@@ -74,7 +74,7 @@ header.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background
 .row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .meta{color:var(--muted);font-size:.88rem}
 .tag{font-family:var(--display);font-weight:600;text-transform:uppercase;letter-spacing:.06em;font-size:.78rem;padding:2px 8px;border-radius:4px;background:var(--sunk);color:var(--ink)}
-.cat-construction{background:var(--c-con-bg);color:var(--c-con)} .cat-maintenance{background:var(--c-mnt-bg);color:var(--c-mnt)} .cat-custodial{background:var(--c-cus-bg);color:var(--c-cus)} .cat-purchasing{background:var(--c-pur-bg);color:var(--c-pur)}
+.cat-construction{background:var(--c-con-bg);color:var(--c-con)} .cat-maintenance{background:var(--c-mnt-bg);color:var(--c-mnt)} .cat-custodial{background:var(--c-cus-bg);color:var(--c-cus)} .cat-purchasing{background:var(--c-pur-bg);color:var(--c-pur)} .cat-hiring{background:var(--c-hir-bg);color:var(--c-hir)} .cat-vendor{background:var(--c-ven-bg);color:var(--c-ven)}
 .card{box-shadow:0 1px 3px rgba(19,34,58,.06)}
 
 .pill{font-size:.8rem;font-weight:600;padding:2px 9px;border-radius:999px}
@@ -417,8 +417,10 @@ const STATUSES=["Not started","On track","At risk","Blocked","On hold","Complete
 const STATUS_CLS={"Not started":"s-idle","On track":"s-ok","At risk":"s-warn","Blocked":"s-bad","On hold":"s-idle","Complete":"s-ok"};
 const PHASES=["Planning","Design & Permits","Bidding & Procurement","Fixed Asset Approval","Site Work","Structure","Rough-In","Finishes","Closeout","Warranty"];
 const PURCHASE_PHASES=["Request","Specs & Quotes","Fixed Asset Approval","PO Issued","On Order","Delivered & Inspected","In Service","Closeout","Warranty"];
-const phasesFor=cat=>cat==="purchasing"?PURCHASE_PHASES:PHASES;
-const PHASE_CLS={"Request":"p-plan","Specs & Quotes":"p-plan","PO Issued":"p-mid","On Order":"p-mid","Delivered & Inspected":"p-late","In Service":"p-late","Planning":"p-plan","Design & Permits":"p-plan","Bidding & Procurement":"p-mid","Fixed Asset Approval":"p-mid","Site Work":"p-mid","Structure":"p-mid","Rough-In":"p-mid","Finishes":"p-late","Closeout":"p-late","Warranty":"s-idle"};
+const HIRING_PHASES=["Job Description","Position Approval","Posted","Screening","Interviews","Offer","Onboarding","Started"];
+const VENDOR_PHASES=["Research & Quotes","Proposal","Vendor Approval","Contract","Transition","Cancel Old Vendor","Wrap-up"];
+const phasesFor=cat=>cat==="purchasing"?PURCHASE_PHASES:cat==="hiring"?HIRING_PHASES:cat==="vendor"?VENDOR_PHASES:PHASES;
+const PHASE_CLS={"Job Description":"p-plan","Position Approval":"p-plan","Posted":"p-mid","Screening":"p-mid","Interviews":"p-mid","Offer":"p-late","Onboarding":"p-late","Started":"p-late","Research & Quotes":"p-plan","Proposal":"p-plan","Vendor Approval":"p-mid","Contract":"p-mid","Transition":"p-late","Cancel Old Vendor":"p-late","Wrap-up":"p-late","Request":"p-plan","Specs & Quotes":"p-plan","PO Issued":"p-mid","On Order":"p-mid","Delivered & Inspected":"p-late","In Service":"p-late","Planning":"p-plan","Design & Permits":"p-plan","Bidding & Procurement":"p-mid","Fixed Asset Approval":"p-mid","Site Work":"p-mid","Structure":"p-mid","Rough-In":"p-mid","Finishes":"p-late","Closeout":"p-late","Warranty":"s-idle"};
 const phasePill=p=>p.phase?`<span class="pill ${PHASE_CLS[p.phase]||"s-idle"}">${esc(p.phase)}</span>`:"";
 const PRIORITIES=["Low","Normal","High","Urgent","Critical"];
 const FREQS={daily:"Every day",weekdays:"Weekdays (Mon–Fri)",weekly:"Once a week",biweekly:"Every 2 weeks",monthly:"1st of each month"};
@@ -457,7 +459,27 @@ const CATS={
       {k:"cost",label:"Estimated cost ($)",type:"number"},
       {k:"account",label:"Budget / account code",type:"text"},
       {k:"po",label:"PO number",type:"text"}],
-    checkQs:["Has the PO been issued?","Is there a delivery date?","Has the order been received and checked?","Any price change from the quote?"]}
+    checkQs:["Has the PO been issued?","Is there a delivery date?","Has the order been received and checked?","Any price change from the quote?"]},
+  hiring:{label:"Hiring",blurb:"Open positions and new hires",
+    fields:[
+      {k:"position",label:"Position",type:"text",hint:"e.g. Maintenance Technician I"},
+      {k:"openings",label:"Number of openings",type:"number"},
+      {k:"shift",label:"Shift",type:"seg",options:["Day","Evening","Night","Other"]},
+      {k:"jobId",label:"Paylocity job #",type:"text"},
+      {k:"payRange",label:"Pay range",type:"text",hint:"e.g. $22–$26/hr"},
+      {k:"hired",label:"Who was hired",type:"text",hint:"Fill in once an offer is accepted"},
+      {k:"startDay",label:"Start date",type:"text"}],
+    checkQs:["How many applicants so far?","Any interviews scheduled?","Has an offer gone out?","Is a start date set?"]},
+  vendor:{label:"Vendor change",blurb:"Switching or adding service vendors",
+    fields:[
+      {k:"service",label:"Service",type:"text",hint:"e.g. Pest control, HVAC PMs, forklift service"},
+      {k:"oldVendor",label:"Current vendor",type:"text"},
+      {k:"newVendor",label:"New vendor",type:"text"},
+      {k:"oldCost",label:"Current annual cost ($)",type:"number"},
+      {k:"newCost",label:"New annual cost ($)",type:"number"},
+      {k:"noticeBy",label:"Notice needed / contract ends",type:"text",hint:"e.g. 30-day notice, contract ends Mar 1"},
+      {k:"why",label:"Why the change?",type:"textarea"}],
+    checkQs:["Has the change been approved?","Is the new contract signed?","Has the old vendor been given notice?","Has the first service with the new vendor gone well?"]}
 };
 
 /* ---------- state ---------- */
@@ -615,7 +637,16 @@ const CHECK_TPL={
   "Delivered & Inspected":["Received and checked against PO","Damage or shortage reported","Packing slip filed"],
   "In Service":["Installed and set up","Staff trained","Added to asset list"]};
 const PUR_TPL={"Closeout":["Invoice matched and paid","PO closed"],"Warranty":["Warranty registered","Warranty end date recorded"]};
-const tplFor=(cat,ph)=>(cat==="purchasing"&&PUR_TPL[ph])||CHECK_TPL[ph]||[];
+const CAT_TPL={
+  hiring:{"Job Description":["Job description written","Pay range set"],"Position Approval":["Position approved","Headcount / budget confirmed"],
+    "Posted":["Posted in Paylocity","Shared on job boards or referrals"],"Screening":["Applicants reviewed","Shortlist made"],
+    "Interviews":["Interviews scheduled","Interviews done","Candidate picked"],"Offer":["Offer made","Offer accepted","Start date set"],
+    "Onboarding":["Paperwork and background check done","Keys, uniform and equipment ready","Training plan set"],"Started":["First day complete","30-day check-in done"]},
+  vendor:{"Research & Quotes":["Current service and cost written down","Quotes requested","Quotes received and compared"],"Proposal":["Proposal written","Sent for approval"],
+    "Vendor Approval":["Change approved"],"Contract":["Terms reviewed","Contract signed","Certificate of insurance received"],
+    "Transition":["Start date set","Service schedule set","Affected teams notified"],"Cancel Old Vendor":["Notice given to old vendor","Final invoice paid","Old vendor equipment removed"],
+    "Wrap-up":["First service checked","New vendor added to contacts"]}};
+const tplFor=(cat,ph)=>CAT_TPL[cat]?.[ph]||(cat==="purchasing"&&PUR_TPL[ph])||CHECK_TPL[ph]||[];
 const slug=s=>String(s).toLowerCase().replace(/[^a-z0-9]+/g,"_");
 const chkFor=(p,ph)=>(p.checklist||{})[slug(ph)]||[];
 const workPhases=cat=>phasesFor(cat).filter(x=>x!=="Warranty");
@@ -1248,13 +1279,13 @@ function renderSheet(){
       ${phs.length?`<div class="stepper" aria-label="Phase">${phs.map((x,i)=>isLead?`<button type="button" class="stp stp-btn ${done||i<pi?"done":i===pi?"cur":""}" data-setphase="${esc(x)}" title="Set phase to ${esc(x)}"><span class="dot"></span>${esc(x)}</button>`:`<div class="stp ${done||i<pi?"done":i===pi?"cur":""}"><span class="dot"></span>${esc(x)}</div>`).join("")}</div>`:""}
       <div class="facts">
         ${ef(IC.bldg,"Building",esc(locLabel(p)),"bldg")}
-        ${ef(IC.bldg,"Address",p.address?(isLead?esc(p.address)+` <a class="ef-map" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.address)}" target="_blank" rel="noopener">Map</a>`:mapsLink(p.address))+(p.taxRate!=null&&p.taxRate!==""?` <small style="display:inline">· ${esc(p.taxRate)}% tax</small>`:""):"","addr")}
+        ${p.category==="hiring"?"":ef(IC.bldg,"Address",p.address?(isLead?esc(p.address)+` <a class="ef-map" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.address)}" target="_blank" rel="noopener">Map</a>`:mapsLink(p.address))+(p.taxRate!=null&&p.taxRate!==""?` <small style="display:inline">· ${esc(p.taxRate)}% tax</small>`:""):"","addr")}
         ${fact(IC.target,"Status",isLead?statusSelect(p):statusPill(p.status),"status")}
         ${ef(IC.dollar,p.details?.cost&&!p.details?.budget?"Cost":"Budget",budgetOf(p)?money(budgetOf(p)):"","budget")}
         ${fact(IC.flag,"Priority",isLead?prioSelect(p):prioPill(p.priority),"prio")}
         ${ef(IC.cal,"Target date",fmtDate(p.dueDate)||(attnOf(p).some(x=>x.f==="due")?"—":""),"due","due")}
         ${ef(IC.user,"Project lead",esc(p.lead),"lead")}
-        ${S.isOwner?ef(IC.user,"Contractor / vendor",vendorHTML(p.vendor),"vendor"):""}
+        ${S.isOwner&&p.category!=="hiring"?ef(IC.user,"Contractor / vendor",vendorHTML(p.vendor),"vendor"):""}
         ${ef(IC.pct,"Complete",(p.percent||0)+"%","pct")}
         ${ef(IC.hash,"Job number or FA#",esc(p.jobNumber),"job")}
       </div>
@@ -1540,7 +1571,7 @@ async function askAI(){
     
     recentUpdates:S.updates.slice(0,15).map(u=>({by:nameOf(u.author),when:u.at,status:u.status,percent:u.percent,done:u.done,next:u.next,blockers:u.blockers,[u.question||"q"]:u.answer})),
     openQuestions:S.questions.slice(0,10).map(q=>({q:q.text,answers:(q.answers||[]).map(a=>a.text)}))};
-  const prompt=`You are a helpful assistant inside a facilities project tracker used by DPMs, managers, supervisors and leaders in construction, maintenance, custodial and purchasing. The facilities manager posts updates; the person asking follows this project. Answer their question about this project using the project data below, plus general facilities know-how when useful. Be brief and practical (under 150 words, plain text, no markdown headings). If the data doesn't contain the answer, say so and suggest they post the question for the facilities manager.\n\nPROJECT DATA (JSON):\n${JSON.stringify(facts)}\n\nQUESTION: ${t}`;
+  const prompt=`You are a helpful assistant inside a facilities project tracker used by DPMs, managers, supervisors and leaders in construction, maintenance, custodial, purchasing, hiring and vendor changes. The facilities manager posts updates; the person asking follows this project. Answer their question about this project using the project data below, plus general facilities know-how when useful. Be brief and practical (under 150 words, plain text, no markdown headings). If the data doesn't contain the answer, say so and suggest they post the question for the facilities manager.\n\nPROJECT DATA (JSON):\n${JSON.stringify(facts)}\n\nQUESTION: ${t}`;
   S.aiText="Thinking…";renderSheet();
   try{aiCtl=new AbortController();const r=await S.sample(prompt,{signal:aiCtl.signal,cache:false,onText:({text})=>{S.aiText=text;const o=document.getElementById("aiOut");if(o)o.textContent=text}});S.aiText=r.text}
   catch(e){S.aiText=e.code==="not_granted"?"The assistant wasn't allowed for this visit. You can still post the question to the team.":e.code==="rate_limited"?"The assistant is busy. Try again in a minute.":(e.text||"The assistant couldn't answer right now.")}
