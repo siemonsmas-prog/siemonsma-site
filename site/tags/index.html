@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#1b3a64">
+<title>Tag Photos</title>
+<style>
+/* VOICE: plain shop tool, big targets, works with gloves.  IDEA: a work-order card per item.
+   PICTURE: the walk picture of each item.  COLOUR: navy bar, safety orange markers, green done.  LAYOUT: one column on phones. */
+:root{--bg:#eef1f4;--panel:#fff;--fg:#17212b;--muted:#566370;--line:#cdd5dd;--navy:#1b3a64;--accent:#1b5fa8;--ok:#1f8a4c;--warn:#b7791f;--red:#c92a2a;--orange:#e8590c;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#11171d;--panel:#1a232c;--fg:#e4eaf0;--muted:#9aa8b5;--line:#2c3946;--navy:#0f2440;--accent:#4f8fd8;--ok:#2f9e5b;--warn:#e0a84a;color-scheme:dark}}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:90px}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+button,.btn{font:600 .95rem system-ui,sans-serif;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button[aria-pressed=true]{border-color:var(--accent);color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+input,textarea{font:inherit;font-size:16px;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px;width:100%}
+.bar{position:sticky;top:0;z-index:10;background:var(--navy);color:#fff;padding:calc(10px + env(safe-area-inset-top,0px)) 14px 10px;display:flex;gap:10px;align-items:center}
+.bar h1{margin:0;font:800 1.2rem/1.1 system-ui,sans-serif;letter-spacing:.02em;flex:1}
+.bar button{background:transparent;color:#fff;border-color:rgba(255,255,255,.5);min-height:40px;padding:6px 12px}
+main{max-width:1100px;margin:0 auto;padding:12px 14px 100px;display:grid;gap:12px}
+.lead{margin:0;color:var(--muted)}
+.st{font-size:.84rem;color:var(--muted)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.pbar{height:10px;border-radius:99px;background:var(--line);overflow:hidden;flex:1 1 140px}.pbar i{display:block;height:100%;background:var(--ok)}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;display:grid;gap:10px}
+.warn{border:1px solid var(--warn);border-radius:10px;padding:10px 12px;background:var(--panel);font-size:.9rem}
+.pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+.pick button{display:grid;gap:6px;text-align:left;padding:14px;border-radius:12px;font-weight:400}
+.pick b{font:800 1.6rem/1 system-ui,sans-serif}.pick span{font-size:.82rem;color:var(--muted);line-height:1.3}.pick .done{color:var(--ok);font-weight:700}
+.top{position:sticky;top:60px;z-index:5;background:var(--bg);padding:6px 0 8px;border-bottom:1px solid var(--line);display:grid;gap:6px}
+.top h2{margin:0;font-size:1.15rem;flex:1}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}.chips button{flex:none;font-weight:500;font-size:.85rem;min-height:40px}
+.area{display:grid;gap:10px;scroll-margin-top:130px}
+.area h3{margin:6px 0 0;font-size:1rem;text-transform:uppercase;letter-spacing:.03em;display:flex;justify-content:space-between;gap:8px}
+.area h3 span{text-transform:none;font-weight:400;font-size:.8rem;color:var(--muted)}
+.list{display:grid;gap:12px}@media(min-width:760px){.list{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:grid}
+.pic{position:relative;display:block;width:100%;aspect-ratio:16/10;background:var(--line);border:0;border-radius:0;padding:0;overflow:hidden}
+.pic img{width:100%;height:100%;object-fit:cover;display:block}
+.pic .lbl{position:absolute;left:8px;bottom:8px;background:rgba(0,0,0,.66);color:#fff;font-size:.74rem;padding:3px 9px;border-radius:99px;font-weight:500}
+.pic.none{display:grid;place-items:center;color:var(--muted);font-size:.88rem;aspect-ratio:auto;padding:16px;font-weight:400}
+.in{display:grid;gap:9px;padding:12px}.in>*{overflow-wrap:anywhere}
+.nm{font-weight:800;font-size:1.05rem;line-height:1.3}
+.wh{font-size:.88rem;color:var(--muted)}
+.need{border-left:5px solid var(--orange);background:var(--bg);padding:8px 10px;border-radius:0 8px 8px 0;font-size:1rem;line-height:1.4}
+.need b{display:block;font-size:.74rem;color:var(--orange);text-transform:uppercase;letter-spacing:.05em}
+.why{font-size:.8rem;color:var(--muted)}
+.back{border:1px solid var(--red);color:var(--red);border-radius:8px;padding:8px 10px;font-size:.9rem}
+.cam{position:relative;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:58px;border-radius:12px;background:var(--accent);color:#fff;font:800 1.1rem system-ui,sans-serif;overflow:hidden;cursor:pointer}
+.cam input,.lib input{position:absolute;inset:0;opacity:0;width:100%;height:100%;font-size:0;cursor:pointer}
+.small{display:flex;gap:6px;flex-wrap:wrap}.small>*{flex:1 1 auto}
+.lib{position:relative;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:8px;min-height:44px;padding:8px 12px;font-weight:600;font-size:.95rem;background:var(--panel);overflow:hidden;cursor:pointer}
+.msg{font-weight:700;font-size:.9rem}.msg.err{color:var(--red)}.msg.ok{color:var(--ok)}
+.skip{display:grid;gap:6px;border:1px dashed var(--line);border-radius:10px;padding:10px}.skip .opts{display:flex;gap:6px;flex-wrap:wrap}.skip .opts button{font-weight:500}
+.plan{display:block;width:100%;height:auto}
+.plan .flr{fill:#c3d0db}.plan .zn{fill:#d7e0e8;stroke:#9fb0c0}.plan .zn.hi{fill:#f7c948;fill-opacity:.5}.plan .wl{stroke:#3d4b59}.plan text.dr{fill:#2b8a3e;font-weight:700}.plan text.n{fill:#17212b;font-weight:800}
+.mapwrap{overflow:auto;max-height:74vh;border:1px solid var(--line);border-radius:12px;background:#eef3f7;-webkit-overflow-scrolling:touch}
+.pin{cursor:pointer}
+.sheet{position:fixed;inset:0;z-index:25;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center}
+.sheet>div{width:100%;max-width:640px;max-height:90vh;overflow:auto;background:var(--bg);border-radius:16px 16px 0 0;padding:10px 10px calc(14px + env(safe-area-inset-bottom,0px));display:grid;gap:8px}
+.sheet .x{justify-self:end}
+.toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ok);color:#fff;font-weight:800;padding:12px 20px;border-radius:99px;z-index:40;box-shadow:0 6px 20px rgba(0,0,0,.25);max-width:92vw;text-align:center}
+.empty{background:var(--panel);border:1px solid var(--ok);border-radius:12px;padding:18px;text-align:center}
+#light{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.9);display:grid;place-items:center;padding:12px}#light img{max-width:100%;max-height:86vh;border-radius:6px}#light button{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:12px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:2px;background:var(--line)}
+.pair button{padding:0;border:0;border-radius:0;aspect-ratio:4/3;overflow:hidden;background:var(--bg);position:relative;min-height:0}
+.pair img{width:100%;height:100%;object-fit:cover;display:block}.pair .lbl{position:absolute;left:6px;bottom:6px;background:rgba(0,0,0,.66);color:#fff;font-size:.72rem;padding:2px 8px;border-radius:99px;font-weight:500}
+.acts{display:flex;gap:8px;flex-wrap:wrap}.acts button{flex:1 1 130px;min-height:50px;font-weight:800}
+.acts .yes{background:var(--ok);border-color:var(--ok);color:#fff}.acts .no{border-color:var(--red);color:var(--red)}
+.read{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;background:var(--bg);border-radius:8px;padding:8px 10px}.read dt{color:var(--muted)}.read dd{margin:0;font-weight:700}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<header class="bar"><button id="back" hidden>←</button><h1 id="title">Tag Photos</h1></header>
+<main id="view"><p class="lead">Loading…</p></main>
+<script src="config.js"></script>
+<script src="data/items.js"></script>
+<script src="data/plans.js"></script>
+<script>
+{
+const API=(window.CONFIG||{}).api||'';
+const $=id=>document.getElementById(id);
+const ex=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
+const B=(window.ITEMS||{buildings:[]}).buildings, BY=Object.fromEntries(B.map(b=>[b.id,b])), PL=window.PLANS||{};
+const TH={}, PK={}; window.registerTagThumbs=o=>Object.assign(TH,o);
+const S={b:null,q:'',map:false,zoom:1,pin:null,skip:null,rv:'new',busy:{},err:{},editName:false};
+let pin=LS.get('tagPin')||'', admin=false, crewName=LS.get('tagName')||'', srv={list:[],ok:false,err:''}, Q=[];
+let local=JSON.parse(LS.get('tagLocalDone')||'{}');   // sent from this phone: hide right away, even before the server answers
+
+/* ---------- server ---------- */
+async function get(params){ const u=API+'?'+new URLSearchParams({...params,pin}); const r=await fetch(u,{redirect:'follow'}); return r.json() }
+async function post(body){ const r=await fetch(API,{method:'POST',body:JSON.stringify({...body,pin}),redirect:'follow'}); return r.json() }
+async function refresh(){ if(!API||!pin) return; try{ const j=await get({action:'list'}); if(j.ok){ srv={list:j.list,ok:true,err:''}; admin=!!j.admin;
+      const keys=new Set(j.list.map(x=>x.b+'|'+x.k)); Object.keys(local).forEach(k=>{ if(keys.has(k)) delete local[k] }); LS.set('tagLocalDone',JSON.stringify(local)) }
+    else if(j.error==='pin'){ pin=''; LS.set('tagPin',''); } else srv.err=j.error||'error' }catch(e){ srv.err='offline' } rd() }
+setInterval(refresh,60000); document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'){refresh();flush()} }); addEventListener('online',()=>{refresh();flush()});
+
+/* ---------- item state: drops off once a photo or a "can't get it" is in, comes back only if Clint sends it back ---------- */
+function state(b,k){ const L=srv.list.filter(x=>x.b===b&&x.k===k);
+  const live=L.filter(x=>x.kind==='photo'&&x.d!=='retake'), sk=L.filter(x=>x.kind==='skip'&&x.d!=='back');
+  if(live.length||sk.length||local[b+'|'+k]) return {done:true};
+  const back=L.filter(x=>x.d==='retake'||x.d==='back').sort((p,q)=>new Date(q.at)-new Date(p.at))[0];
+  return {done:false,back:back?(back.dn||'Clint asked for another picture.'):''} }
+const count=b=>{ const L=BY[b].items; let d=0; L.forEach(t=>{ if(state(b,t.k).done) d++ }); return {done:d,total:L.length} };
+
+/* ---------- offline-safe sending (kept on the phone until the server has it) ---------- */
+const idb=()=>new Promise((ok,no)=>{ try{ const r=indexedDB.open('tagq',1); r.onupgradeneeded=()=>r.result.createObjectStore('q',{keyPath:'id'}); r.onsuccess=()=>ok(r.result); r.onerror=()=>no(r.error) }catch(e){no(e)} });
+async function qPut(it){ try{ const d=await idb(); d.transaction('q','readwrite').objectStore('q').put(it) }catch(e){} }
+async function qDel(id){ try{ const d=await idb(); d.transaction('q','readwrite').objectStore('q').delete(id) }catch(e){} }
+(async()=>{ try{ const d=await idb(); const r=d.transaction('q').objectStore('q').getAll(); r.onsuccess=()=>{ Q=r.result||[]; rd(); setTimeout(flush,3000) } }catch(e){} })();
+let busyQ=false; async function flush(){ if(busyQ||!Q.length||!navigator.onLine) return; busyQ=true;
+  for(const it of [...Q]){ try{ const j=await post(it.body); if(j.ok){ Q=Q.filter(x=>x.id!==it.id); qDel(it.id) } else if(j.error==='pin'){ break } }catch(e){ break } }
+  busyQ=false; rd(); if(Q.length) setTimeout(flush,30000); else refresh() }
+setInterval(()=>{ if(Q.length) flush() },30000);
+const b64=blob=>new Promise((ok,no)=>{ const r=new FileReader(); r.onload=()=>ok(String(r.result).split(',')[1]); r.onerror=()=>no(r.error); r.readAsDataURL(blob) });
+function scaled(file,max,q){ return new Promise((ok,no)=>{ const u=URL.createObjectURL(file), im=new Image(); im.onload=()=>{ let w=im.naturalWidth,h=im.naturalHeight; const k=Math.min(1,max/Math.max(w,h));
+  const c=document.createElement('canvas'); c.width=Math.round(w*k); c.height=Math.round(h*k); c.getContext('2d').drawImage(im,0,0,c.width,c.height); URL.revokeObjectURL(u); c.toBlob(b=>b?ok(b):no(new Error('convert')),'image/jpeg',q) };
+  im.onerror=()=>{URL.revokeObjectURL(u);no(new Error('This picture could not be read'))}; im.src=u }) }
+async function sendPhoto(b,t,file){ const k=t.k; delete S.err[k]; S.busy[k]='Getting the picture ready…'; rd();
+  try{ let full=file; if(!/^image\/(jpeg|png|webp)$/i.test(file.type||'')||file.size>15e6) full=await scaled(file,5000,.92);   // full size; only re-saved if not a normal JPEG or very large
+    const prev=await scaled(file,1000,.75); const id=b+'-'+k+'-'+Date.now().toString(36);
+    const body={action:'upload',id,b,k,label:t.name,need:t.need,byName:crewName,takenAt:Date.now(),mime:full.type||'image/jpeg',ext:/png/.test(full.type)?'png':'jpg',
+      loc:{area:t.area,where:t.where||'',...(t.x!=null?{x:t.x,z:t.z,y:t.y}:{}),...(t.lim?{limbleId:t.lim}:{})},data:await b64(full),preview:await b64(prev)};
+    const it={id,body}; Q.push(it); await qPut(it); local[b+'|'+k]=Date.now(); LS.set('tagLocalDone',JSON.stringify(local));
+    delete S.busy[k]; if(S.pin===k) S.pin=null; toast(navigator.onLine?'Picture saved ✓ Sending… next item':'Saved on your phone ✓ It sends when you have signal'); rd(); flush() }
+  catch(e){ delete S.busy[k]; S.err[k]=(e&&e.message)||'Something went wrong. Try again.'; rd() } }
+async function sendSkip(b,t,reason,note){ const id=b+'-'+t.k+'-s'+Date.now().toString(36);
+  const it={id,body:{action:'skip',id,b,k:t.k,label:t.name,need:t.need,byName:crewName,takenAt:Date.now(),reason,note,loc:{area:t.area,where:t.where||'',...(t.x!=null?{x:t.x,z:t.z}:{}),...(t.lim?{limbleId:t.lim}:{})}}};
+  Q.push(it); await qPut(it); local[b+'|'+t.k]=Date.now(); LS.set('tagLocalDone',JSON.stringify(local)); S.skip=null; S.pin=null; toast('Noted for Clint ✓ Next item'); rd(); flush() }
+function toast(t){ const d=document.createElement('div'); d.className='toast'; d.textContent=t; document.body.append(d); setTimeout(()=>d.remove(),2600) }
+
+/* ---------- walk pictures ---------- */
+function loadPack(p){ return PK[p]||(PK[p]=new Promise(ok=>{ const s=document.createElement('script'); s.src='t/'+p+'.js'; s.onload=()=>ok(); s.onerror=()=>{delete PK[p];ok()}; document.head.append(s) })) }
+let io=null; function pics(root){ if(!io) io=new IntersectionObserver(es=>es.forEach(async e=>{ if(!e.isIntersecting) return; io.unobserve(e.target); const k=e.target.dataset.tk, p=e.target.dataset.tp; await loadPack(p); if(TH[k]) e.target.src=TH[k] }),{rootMargin:'600px'});
+  root.querySelectorAll('img[data-tk]').forEach(i=>{ if(TH[i.dataset.tk]) i.src=TH[i.dataset.tk]; else io.observe(i) }) }
+function light(src){ if(!src) return; const d=document.createElement('div'); d.id='light'; d.innerHTML='<img alt="Picture"><button>Close</button>'; d.querySelector('img').src=src; d.onclick=()=>d.remove(); document.body.append(d) }
+
+/* ---------- plan drawing ---------- */
+function bounds(b){ const p=PL[b]; let x0=0,z0=0,x1=p.W,z1=p.D; BY[b].items.forEach(t=>{ if(t.x!=null){x0=Math.min(x0,t.x);z0=Math.min(z0,t.z);x1=Math.max(x1,t.x);z1=Math.max(z1,t.z)} });
+  const pad=Math.max(x1-x0,z1-z0)*.05+6; return [x0-pad,z0-pad,x1-x0+2*pad,z1-z0+2*pad] }
+function planSVG(b,pins,hi,zoom){ const p=PL[b]; if(!p) return ''; const [bx,bz,bw,bd]=bounds(b), u=Math.max(bw,bd)/100, f=n=>+n.toFixed(2), Z=zoom||1;
+  const fl=(p.FLOORS||[]).map(r=>`<rect class="flr" x="${f(r.x)}" y="${f(r.z)}" width="${f(r.w)}" height="${f(r.d)}"/>`).join('');
+  const zs=(p.ZONES||[]).map(z=>`<rect class="zn${z.name===hi?' hi':''}" x="${f(z.x)}" y="${f(z.z)}" width="${f(z.w)}" height="${f(z.d)}" stroke-width="${f(u*.2)}"/>`).join('');
+  const wl=(p.WALLS||[]).map(w=>`<line class="wl" x1="${w[0]}" y1="${w[1]}" x2="${w[2]}" y2="${w[3]}" stroke-width="${f(u*.7)}"/>`).join('');
+  const dr=(p.OHD||[]).map(d=>`<text class="dr" x="${d[0]}" y="${d[1]}" font-size="${f(u*2.2/Z)}" text-anchor="middle" dominant-baseline="middle">${ex(d[2].replace(/^Door\s*/i,'D').replace(/\s*\(.*$/,''))}</text>`).join('');
+  const pn=pins.map(q=>`<g class="pin" data-pin="${ex(q.k)}" role="button" tabindex="0" aria-label="${ex(q.label)}"><circle cx="${f(q.x)}" cy="${f(q.z)}" r="${f(u*(q.me?2.4:1.7)/Z)}" fill="${q.me?'#c92a2a':'#e8590c'}" stroke="#fff" stroke-width="${f(u*.35/Z)}"/>${q.n?`<text x="${f(q.x)}" y="${f(q.z)}" font-size="${f(u*(q.n>99?1.25:1.6)/Z)}" text-anchor="middle" dominant-baseline="central" fill="#fff" font-weight="800">${q.n}</text>`:''}</g>`).join('');
+  return `<svg class="plan" style="width:${Z*100}%" viewBox="${f(bx)} ${f(bz)} ${f(bw)} ${f(bd)}" role="img" aria-label="Map of ${ex(b)}"><rect x="${f(bx)}" y="${f(bz)}" width="${f(bw)}" height="${f(bd)}" fill="#eef3f7"/>${fl}${zs}${wl}${dr}${pn}<text class="n" x="${f(bx+u*2)}" y="${f(bz+u*5)}" font-size="${f(u*4/Z)}">N ↑</text></svg>` }
+
+/* ---------- views ---------- */
+function route(){ const h=location.hash.slice(1); const m=h.match(/^b-([A-Za-z0-9-]+)$/);
+  S.review=h==='review'; S.b=m&&BY[m[1]]?m[1]:null; S.pin=null; S.skip=null; if(!S.b){S.q='';S.map=false} scrollTo(0,0); rd(true) }
+addEventListener('hashchange',route);
+$('back').onclick=()=>{ location.hash='' };
+let rT=0; function rd(now){ clearTimeout(rT); const go=()=>{ const ae=document.activeElement; if(!now&&ae&&(ae.tagName==='TEXTAREA'||(ae.tagName==='INPUT'&&ae.type!=='file'))) return;
+    const mw=document.querySelector('.mapwrap'), ms=mw?[mw.scrollLeft,mw.scrollTop]:null, y=scrollY; draw(); if(!now) scrollTo(0,y); const nw=document.querySelector('.mapwrap'); if(nw&&ms){nw.scrollLeft=ms[0];nw.scrollTop=ms[1]} }; if(now) go(); else rT=setTimeout(go,100) }
+function draw(){ const v=$('view'); $('back').hidden=!(S.b||S.review);
+  if(!API){ v.innerHTML='<div class="warn"><b>Not connected yet.</b> Claude still has to link this page to Clint\'s Google Drive.</div>'; return }
+  if(!pin) return drawPin(v);
+  if(!crewName||S.editName) return drawName(v);
+  if(S.review) return drawReview(v);
+  if(!S.b) return drawPick(v); drawB(v) }
+function qBar(){ return Q.length?`<div class="warn"><b>${Q.length} waiting to send.</b> ${navigator.onLine?'Sending now…':'No signal. They are saved on this phone and send by themselves.'} <button data-flush>Send now</button></div>`:'' }
+function drawPin(v){ $('title').textContent='Tag Photos';
+  v.innerHTML=`<div class="box"><b>Enter the crew PIN</b><span class="st">Clint gives this to you. You only need it once on this phone.</span>
+    <form id="pf" class="row"><input id="pinIn" inputmode="numeric" autocomplete="one-time-code" placeholder="PIN" style="flex:1 1 140px"><button>Go</button></form><span id="pe" class="msg err"></span></div>`;
+  $('pf').onsubmit=async e=>{ e.preventDefault(); const p=$('pinIn').value.trim(); if(!p) return; $('pe').textContent='Checking…';
+    try{ const r=await fetch(API+'?'+new URLSearchParams({action:'ping',pin:p})); const j=await r.json(); if(j.crew){ pin=p; LS.set('tagPin',p); admin=!!j.admin; refresh(); rd(true) } else $('pe').textContent='That PIN did not work.' }
+    catch(err){ $('pe').textContent='No connection. Try again when you have signal.' } } }
+function drawName(v){ $('title').textContent='Tag Photos';
+  v.innerHTML=`<div class="box"><b>Your name</b><span class="st">So Clint knows who took each picture.</span><form id="nf" class="row"><input id="nameIn" autocomplete="name" placeholder="First and last name" value="${ex(crewName)}" style="flex:1 1 180px"><button>Save</button></form></div>`;
+  $('nf').onsubmit=e=>{ e.preventDefault(); const n=$('nameIn').value.trim(); if(!n) return; crewName=n; LS.set('tagName',n); S.editName=false; rd(true) } }
+function drawPick(v){ $('title').textContent='Tag Photos'; let all=0,dn=0;
+  const cards=B.map(b=>{ const c=count(b.id); all+=c.total; dn+=c.done; const left=c.total-c.done;
+    return `<button data-b="${ex(b.id)}"><b>${ex(b.id.startsWith('FLEET')?'Mobile':b.id)}</b><span>${ex(b.name)}</span><div class="pbar"><i style="width:${c.total?c.done/c.total*100:0}%"></i></div><span class="${left?'':'done'}">${left?left+' left of '+c.total:'All done ✓'}</span></button>` }).join('');
+  v.innerHTML=`${qBar()}<p class="lead">Pick the building you're in. Each item shows a picture from the walk so you can find it, and exactly what to take a picture of: usually the <b>nameplate</b> with make, model and serial number. Once you send a picture the item drops off your list.</p>
+    <div class="row"><div class="pbar"><i style="width:${all?dn/all*100:0}%"></i></div><span class="st">${dn} of ${all} done</span></div>
+    <div class="pick">${cards}</div>
+    <p class="st">Taking photos as <b>${ex(crewName)}</b> · <a href="#" data-editname>change</a>${srv.err==='offline'?' · offline, showing what this phone knows':''}</p>
+    ${admin?`<button data-review style="border-color:var(--ok);font-weight:800">✓ Approve tag photos (Clint)</button>`:''}`;
+  bind(v); v.querySelectorAll('[data-b]').forEach(x=>x.onclick=()=>location.hash='b-'+x.dataset.b); v.querySelectorAll('[data-review]').forEach(x=>x.onclick=()=>location.hash='review') }
+function groups(b){ const g={}, q=S.q.trim().toLowerCase(); BY[b].items.forEach(t=>{ if(state(b,t.k).done) return; if(q&&![t.name,t.where,t.need,t.area,t.k].join(' ').toLowerCase().includes(q)) return; (g[t.area]=g[t.area]||[]).push(t) }); return Object.entries(g).map(([name,items])=>({name,items})) }
+function drawB(v){ const b=S.b, c=count(b), G=groups(b), left=c.total-c.done; $('title').textContent=b.startsWith('FLEET')?'Mobile equipment':'Building '+b;
+  v.innerHTML=`${qBar()}<div class="top"><div class="row"><h2>${ex(BY[b].name)}</h2><span class="st">${left} left</span></div><div class="row"><div class="pbar"><i style="width:${c.total?c.done/c.total*100:0}%"></i></div><span class="st">${c.done} of ${c.total} done</span></div></div>
+    <form id="ff" class="row"><input id="qIn" type="search" enterkeyhint="search" placeholder="Find, e.g. water heater" value="${ex(S.q)}" style="flex:1 1 200px">${S.q?'<button type="button" data-clear>Clear</button>':''}</form>
+    ${PL[b]?`<div class="tabs"><button aria-pressed="${!S.map}" data-view="list">☰ List</button><button aria-pressed="${S.map}" data-view="map">🗺️ Map</button></div>`:''}
+    ${!S.map&&G.length>1?`<div class="chips">${G.map((g,i)=>`<button data-jump="a${i}">${ex(g.name.length>30?g.name.slice(0,28)+'…':g.name)} · ${g.items.length}</button>`).join('')}</div>`:''}
+    ${S.map&&PL[b]?mapView(b,G):G.length?G.map((g,i)=>`<section class="area" id="a${i}"><h3>${ex(g.name)} <span>${g.items.length} to do</span></h3><div class="list">${g.items.map(t=>card(b,t)).join('')}</div></section>`).join(''):`<div class="empty">${S.q?'Nothing left that matches.':'<b>Building done.</b> Every item here has a picture. Thank you!'}</div>`}
+    <p class="st">Taking photos as <b>${ex(crewName)}</b> · <a href="#" data-editname>change</a></p>`;
+  bind(v); pics(v) }
+function mapView(b,G){ let n=0; const pins=[], off=[]; G.forEach(g=>g.items.forEach(t=>{ n++; if(t.x!=null) pins.push({k:t.k,x:t.x,z:t.z,n,label:t.name}); else off.push(t) }));
+  const sel=S.pin&&G.flatMap(g=>g.items).find(t=>t.k===S.pin);
+  return `<div class="row"><span class="st" style="flex:1">${pins.length} markers. Tap one to see what to photograph. It disappears once the picture is sent.</span><button data-zoom="-1" aria-label="Zoom out">−</button><button data-zoom="1" aria-label="Zoom in">+</button></div>
+    <div class="mapwrap">${planSVG(b,pins,null,S.zoom)}</div>${off.length?`<span class="st">${off.length} item${off.length>1?'s are':' is'} not on the map. Find ${off.length>1?'them':'it'} in the List.</span>`:''}
+    ${sel?`<div class="sheet" role="dialog" aria-label="${ex(sel.name)}"><div><button class="x" data-closepin>Close</button>${card(b,sel)}</div></div>`:''}` }
+function card(b,t){ const k=t.k, st=state(b,t.k), tk=b+'/'+k;
+  return `<article class="card">${t.tp?`<button class="pic" data-big="${ex(tk)}" aria-label="Bigger picture"><img alt="" data-tk="${ex(tk)}" data-tp="${ex(t.tp)}"><span class="lbl">From the walk video · tap to enlarge</span></button>`:`<div class="pic none">${t.lim?'Not on a walk yet, so no picture. Look in the place named below.':'No walk picture. Use “Where is it?”.'}</div>`}
+    <div class="in"><span class="nm">${ex(t.name)}</span>${t.where?`<span class="wh">📍 ${ex(t.where)}</span>`:''}
+      ${st.back?`<div class="back"><b>Clint sent this back:</b> ${ex(st.back)}</div>`:''}
+      <div class="need"><b>Take a picture of</b>${ex(t.need)}</div><span class="why">Why: ${ex(t.why)}</span>
+      <label class="cam">📷 Take photo<input type="file" accept="image/*" capture="environment" data-up="${ex(k)}"></label>
+      <div class="small"><label class="lib">From phone<input type="file" accept="image/*" data-up="${ex(k)}"></label>${t.x!=null&&!S.map?`<button data-where="${ex(k)}">${S.where===k?'Hide map':'Where is it?'}</button>`:''}<button data-skip="${ex(k)}">Can't get it</button></div>
+      ${S.where===k&&!S.map?`<div class="mapwrap" style="max-height:60vh">${planSVG(b,[{k,x:t.x,z:t.z,me:true,label:t.name}],t.area,1)}</div><span class="st">Red dot = the item. North is up.</span>`:''}
+      ${S.skip===k?`<div class="skip"><span class="st">Pick a reason. Clint will see it.</span><div class="opts">${["No nameplate on it","Nameplate can't be read","Can't reach it safely","Can't find it","It's gone / removed"].map(r=>`<button data-reason="${ex(r)}">${ex(r)}</button>`).join('')}</div><textarea id="skipNote" placeholder="Note (optional)"></textarea><button data-skipx>Cancel</button></div>`:''}
+      ${S.busy[k]?`<span class="msg">${ex(S.busy[k])}</span>`:''}${S.err[k]?`<span class="msg err">${ex(S.err[k])}</span>`:''}</div></article>` }
+function bind(v){ const b=S.b, it=k=>b&&BY[b].items.find(t=>t.k===k);
+  v.querySelectorAll('[data-editname]').forEach(x=>x.onclick=e=>{e.preventDefault();S.editName=true;rd(true)});
+  v.querySelectorAll('[data-flush]').forEach(x=>x.onclick=()=>flush());
+  const qi=$('qIn'); if(qi){ let tm; const run=()=>{S.q=qi.value; const p=qi.selectionStart; rd(true); const n=$('qIn'); if(n){n.focus(); try{n.setSelectionRange(p,p)}catch(e){}}}; qi.oninput=()=>{clearTimeout(tm);tm=setTimeout(run,350)}; $('ff').onsubmit=e=>{e.preventDefault();run();qi.blur()} }
+  v.querySelectorAll('[data-clear]').forEach(x=>x.onclick=()=>{S.q='';rd(true)});
+  v.querySelectorAll('[data-view]').forEach(x=>x.onclick=()=>{S.map=x.dataset.view==='map';S.pin=null;rd(true)});
+  v.querySelectorAll('[data-jump]').forEach(x=>x.onclick=()=>{const e=$(x.dataset.jump); if(e) e.scrollIntoView({block:'start'})});
+  v.querySelectorAll('[data-zoom]').forEach(x=>x.onclick=()=>{ const w=v.querySelector('.mapwrap'); const cx=(w.scrollLeft+w.clientWidth/2)/w.scrollWidth, cy=(w.scrollTop+w.clientHeight/2)/w.scrollHeight;
+    S.zoom=Math.min(4,Math.max(1,S.zoom+(+x.dataset.zoom))); rd(true); const n=document.querySelector('.mapwrap'); n.scrollLeft=cx*n.scrollWidth-n.clientWidth/2; n.scrollTop=cy*n.scrollHeight-n.clientHeight/2 });
+  v.querySelectorAll('[data-pin]').forEach(x=>{ const o=()=>{S.pin=x.dataset.pin;rd(true)}; x.onclick=o; x.onkeydown=e=>{if(e.key==='Enter')o()} });
+  v.querySelectorAll('[data-closepin]').forEach(x=>x.onclick=()=>{S.pin=null;rd(true)});
+  v.querySelectorAll('[data-big]').forEach(x=>x.onclick=()=>light(TH[x.dataset.big]));
+  v.querySelectorAll('[data-where]').forEach(x=>x.onclick=()=>{S.where=S.where===x.dataset.where?null:x.dataset.where;rd(true)});
+  v.querySelectorAll('[data-skip]').forEach(x=>x.onclick=()=>{S.skip=S.skip===x.dataset.skip?null:x.dataset.skip;rd(true)});
+  v.querySelectorAll('[data-skipx]').forEach(x=>x.onclick=()=>{S.skip=null;rd(true)});
+  v.querySelectorAll('[data-reason]').forEach(x=>x.onclick=()=>{ const t=it(S.skip); if(t) sendSkip(b,t,x.dataset.reason,($('skipNote')||{}).value||'') });
+  v.querySelectorAll('input[data-up]').forEach(x=>x.onchange=()=>{ const t=it(x.dataset.up), f=x.files[0]; x.value=''; if(t&&f) sendPhoto(b,t,f) }) }
+
+/* ---------- Clint: approve ---------- */
+const IMG={};
+async function photo(id,full){ const key=id+(full?'|f':''); if(IMG[key]) return IMG[key]; const j=await get({action:'img',id,...(full?{full:1}:{})}); if(!j.ok) throw new Error(j.error); return IMG[key]='data:'+j.mime+';base64,'+j.data }
+function drawReview(v){ $('title').textContent='Approve tag photos'; if(!admin){ v.innerHTML='<p class="lead">Only Clint can approve. This phone is signed in with the crew PIN.</p><button data-repin>Use a different PIN</button>'; v.querySelector('[data-repin]').onclick=()=>{pin='';LS.set('tagPin','');rd(true)}; return }
+  const L=[...srv.list].sort((p,q)=>new Date(q.at)-new Date(p.at));
+  const isNew=r=>!r.d, ready=r=>r.kind==='photo'&&r.d==='ok'&&r.read&&!r.limbleOK;
+  const T={new:L.filter(isNew),ready:L.filter(ready),done:L.filter(r=>!isNew(r)&&!ready(r))}, list=T[S.rv];
+  v.innerHTML=`<p class="lead">Pictures from the crew, newest first. <b>Approve</b> if it shows what was asked. <b>Retake</b> puts the item back on their list with your note. After you approve, Claude reads the plate and the values show under <b>Ready for Limble</b> for your final OK. Nothing goes into Limble before that.</p>
+    <div class="tabs">${[['new','New'],['ready','Ready for Limble'],['done','Done']].map(([k,l])=>`<button aria-pressed="${S.rv===k}" data-rv="${k}">${l} · ${T[k].length}</button>`).join('')}<button data-reload>↻</button></div>
+    ${list.length?`<div class="list">${list.map(rcard).join('')}</div>`:`<div class="empty">${S.rv==='new'?'Nothing new to check.':S.rv==='ready'?'Nothing waiting. Claude adds the values here after reading the approved pictures.':'Nothing here yet.'}</div>`}`;
+  v.querySelectorAll('[data-rv]').forEach(x=>x.onclick=()=>{S.rv=x.dataset.rv;rd(true)}); v.querySelectorAll('[data-reload]').forEach(x=>x.onclick=()=>refresh());
+  v.querySelectorAll('img[data-ph]').forEach(async i=>{ try{ i.src=await photo(i.dataset.ph) }catch(e){ i.alt='Photo did not load' } });
+  v.querySelectorAll('button[data-full]').forEach(x=>x.onclick=async()=>{ x.querySelector('.lbl').textContent='Loading full size…'; try{ light(await photo(x.dataset.full,true)) }catch(e){} x.querySelector('.lbl').textContent='Tap to zoom' });
+  v.querySelectorAll('[data-big]').forEach(x=>x.onclick=()=>light(TH[x.dataset.big]));
+  v.querySelectorAll('[data-dec]').forEach(x=>x.onclick=async()=>{ const [act,id,d]=x.dataset.dec.split('|'), note=(v.querySelector(`textarea[data-n="${CSS.escape(id)}"]`)||{}).value||'';
+    if(['retake','back','fix'].includes(d||act)&&!note.trim()&&!x.dataset.sure){ x.dataset.sure=1; x.textContent='Tap again to send without a note'; return }
+    x.disabled=true; try{ const j=await post({action:act,id,d,note}); if(!j.ok) throw new Error(j.error); toast(d==='ok'?'Approved ✓':act==='limble'?'OK for Limble ✓':d==='agree'?'Got it ✓':'Sent back ✓'); refresh() }catch(e){ x.disabled=false; toast('Not saved: '+(e.message||'error')) } });
+  pics(v) }
+function rcard(r){ const b=BY[r.b], t=b&&b.items.find(x=>x.k===r.k)||{}, tk=r.b+'/'+r.k;
+  const ref=t.tp?`<button data-big="${ex(tk)}"><img alt="" data-tk="${ex(tk)}" data-tp="${ex(t.tp)}"><span class="lbl">Walk picture</span></button>`:'<button disabled><span class="lbl">No walk picture</span></button>';
+  let top, acts, note=false;
+  if(r.kind==='photo'){ top=`<div class="pair"><button data-full="${ex(r.id)}"><img alt="Crew photo" data-ph="${ex(r.id)}"><span class="lbl">Tap to zoom</span></button>${ref}</div>`;
+    if(!r.d){ note=true; acts=`<div class="acts"><button class="yes" data-dec="decide|${ex(r.id)}|ok">Approve</button><button class="no" data-dec="decide|${ex(r.id)}|retake">Retake</button></div>` }
+    else if(r.d==='ok'&&r.read&&!r.limbleOK){ note=true; acts=`<dl class="read">${Object.entries(r.read).map(([a,b2])=>`<dt>${ex(a)}</dt><dd>${ex(b2)}</dd>`).join('')}</dl>${r.limbleTarget?`<span class="st">Goes on: ${ex(r.limbleTarget)}</span>`:''}${r.fix?`<span class="st">Your note: ${ex(r.fix)}</span>`:''}<div class="acts"><button class="yes" data-dec="limble|${ex(r.id)}|">OK, put in Limble</button><button class="no" data-dec="fix|${ex(r.id)}|">Something's wrong</button></div>` }
+    else acts=`<span class="msg ${r.d==='retake'?'err':'ok'}">${r.d==='retake'?'Sent back for a retake':r.limbleOK?(r.entered?'In Limble ✓':'OK for Limble, Claude is entering it'):'Photo approved, waiting for Claude to read it'}${r.dn?' · '+ex(r.dn):''}</span>` }
+  else { top=`<div class="pair">${ref}<button disabled><span class="lbl">No photo: ${ex(r.reason)}</span></button></div>`;
+    if(!r.d){ note=true; acts=`<div class="acts"><button class="yes" data-dec="decide|${ex(r.id)}|agree">OK, leave it</button><button class="no" data-dec="decide|${ex(r.id)}|back">Send back</button></div>` } else acts=`<span class="msg">${r.d==='back'?'Sent back':'OK, left off'}</span>` }
+  return `<article class="card">${top}<div class="in"><span class="nm">${ex(r.label||t.name||r.k)}</span><span class="wh">${ex(b?b.name:r.b)}${r.where?' · '+ex(r.where):''}</span>
+    <div class="need"><b>Asked for</b>${ex(r.need||t.need||'')}</div><span class="why">${ex(r.by||'Someone')} · ${ex(new Date(r.at).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))}${r.note?' · Note: '+ex(r.note):''}</span>
+    ${note?`<textarea data-n="${ex(r.id)}" placeholder="Note for the crew or Claude (optional)"></textarea>`:''}${acts}</div></article>` }
+route(); refresh();
+}
+</script>
+<script>
+/* Talk to type, for every text box on siemonsma.org.
+   Tap a text box and a mic appears at its right edge. Tap the mic and talk: the words go in where the
+   cursor is, as you speak. Tap the mic again (or start typing, or leave the box) to stop.
+   Uses the browser's own speech recognition (Chrome, Edge, Samsung Internet, Safari). Where the browser
+   has none (Firefox), no mic is shown. package.py inlines this file into every page it builds. */
+(function () {
+  "use strict";
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR || window.__dictateLoaded) return;
+  window.__dictateLoaded = true;
+
+  var TEXT_TYPES = { "": 1, text: 1, search: 1, email: 1, url: 1 };
+  function isTextBox(el) {
+    if (!el || el.disabled || el.readOnly || el.dataset.noDictate !== undefined) return false;
+    if (el.tagName === "TEXTAREA") return true;
+    if (el.tagName === "INPUT") return TEXT_TYPES[(el.getAttribute("type") || "").toLowerCase()] === 1;
+    return false;
+  }
+
+  var css = document.createElement("style");
+  css.textContent =
+    ".dict-mic{position:fixed;z-index:2147483000;width:32px;height:32px;border:0;border-radius:50%;padding:0;margin:0;" +
+    "display:flex;align-items:center;justify-content:center;cursor:pointer;background:#3d8bff;color:#fff;" +
+    "box-shadow:0 2px 6px rgba(0,0,0,.35);-webkit-tap-highlight-color:transparent;touch-action:manipulation}" +
+    ".dict-mic svg{width:18px;height:18px;display:block}" +
+    ".dict-mic.on{background:#e5484d;animation:dict-pulse 1.2s ease-out infinite}" +
+    "@keyframes dict-pulse{0%{box-shadow:0 0 0 0 rgba(229,72,77,.6)}100%{box-shadow:0 0 0 12px rgba(229,72,77,0)}}" +
+    ".dict-tip{position:fixed;z-index:2147483001;left:50%;bottom:24px;transform:translateX(-50%);max-width:90vw;" +
+    "background:#121a27;color:#e9eef6;border:1px solid #26344c;border-radius:10px;padding:10px 14px;" +
+    "font:500 15px/1.4 system-ui,Arial,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.4)}" +
+    "@media (prefers-reduced-motion:reduce){.dict-mic.on{animation:none}}";
+  document.head.appendChild(css);
+
+  var MIC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/></svg>';
+  var btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "dict-mic";
+  btn.innerHTML = MIC;
+  btn.hidden = true;
+  btn.setAttribute("aria-label", "Talk to type");
+  btn.setAttribute("data-no-dictate", "");
+
+  var field = null;      // the text box the mic belongs to
+  var rec = null;        // live recognition session
+  var listening = false; // the mic is on (sessions may restart underneath)
+  var pre = "", post = ""; // text before and after the spoken part
+  var spoken = "";       // finished words from earlier sessions this time the mic was on
+  var raf = 0, tipTimer = 0;
+
+  function place() {
+    raf = 0;
+    if (!field || !document.contains(field)) { hide(); return; }
+    var r = field.getBoundingClientRect();
+    if (!r.width || r.bottom < 0 || r.top > innerHeight) { btn.style.display = "none"; return; }
+    btn.style.display = "";
+    var size = Math.max(24, Math.min(32, r.height - 6));
+    btn.style.width = btn.style.height = size + "px";
+    var top = field.tagName === "TEXTAREA" ? r.bottom - size - 4 : r.top + (r.height - size) / 2;
+    btn.style.top = Math.round(top) + "px";
+    btn.style.left = Math.round(r.right - size - 4) + "px";
+  }
+  function schedule() { if (field && !raf) raf = requestAnimationFrame(place); }
+  function show(el) {
+    if (field !== el) stop();
+    field = el;
+    if (!btn.isConnected) document.body.appendChild(btn);
+    btn.hidden = false;
+    place();
+  }
+  function hide() { stop(); field = null; btn.hidden = true; }
+
+  function tip(msg) {
+    var t = document.querySelector(".dict-tip");
+    if (!t) { t = document.createElement("div"); t.className = "dict-tip"; t.setAttribute("role", "status"); document.body.appendChild(t); }
+    t.textContent = msg;
+    clearTimeout(tipTimer);
+    tipTimer = setTimeout(function () { t.remove(); }, 5000);
+  }
+
+  function caret(el) {
+    try { return [el.selectionStart, el.selectionEnd]; } catch (e) { return null; } // email/url boxes have no cursor
+  }
+  function joinText(a, b) {
+    if (!b) return a;
+    if (!a) return b.charAt(0).toUpperCase() + b.slice(1);
+    if (/[.!?]\s*$/.test(a)) b = b.charAt(0).toUpperCase() + b.slice(1);
+    return /\s$/.test(a) ? a + b : a + " " + b;
+  }
+  function glue(a, b) { return a && b ? a + " " + b : a || b; }
+  function write(text) {
+    if (!field) return;
+    var mid = joinText(pre, text);
+    var tail = post && !/^\s/.test(post) && text ? " " + post : post;
+    var v = mid + tail;
+    if (field.maxLength > 0 && v.length > field.maxLength) v = v.slice(0, field.maxLength);
+    field.value = v;
+    var at = Math.min(mid.length, v.length);
+    try { field.setSelectionRange(at, at); } catch (e) {}
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+
+  function session() {
+    rec = new SR();
+    rec.lang = document.documentElement.lang && document.documentElement.lang.length > 2 ? document.documentElement.lang : "en-US";
+    rec.interimResults = true;
+    // Android Chrome repeats words in continuous mode, so there each session is one phrase and we restart it.
+    rec.continuous = !/Android/i.test(navigator.userAgent);
+    var finals = "";
+    rec.onresult = function (e) {
+      var fin = "", live = "";
+      for (var i = 0; i < e.results.length; i++) {
+        var t = e.results[i][0].transcript;
+        if (e.results[i].isFinal) fin += t; else live += t;
+      }
+      finals = fin.trim();
+      write(glue(spoken, (fin + live).trim()));
+    };
+    rec.onerror = function (e) {
+      if (e.error === "not-allowed" || e.error === "service-not-allowed") {
+        tip("The microphone is blocked. Allow it for siemonsma.org in your browser's site settings, then tap the mic again.");
+        listening = false;
+      } else if (e.error === "network") {
+        tip("Talk to type needs an internet connection.");
+        listening = false;
+      } else if (e.error === "audio-capture") {
+        tip("No microphone found.");
+        listening = false;
+      }
+    };
+    rec.onend = function () {
+      spoken = glue(spoken, finals);
+      rec = null;
+      if (listening && field) {
+        try { session(); return; } catch (err) {}
+      }
+      finish();
+    };
+    rec.start();
+  }
+
+  function start() {
+    if (!field) return;
+    var c = caret(field), v = field.value;
+    if (c && c[0] != null) { pre = v.slice(0, c[0]); post = v.slice(c[1]); } else { pre = v; post = ""; }
+    spoken = "";
+    listening = true;
+    btn.classList.add("on");
+    btn.setAttribute("aria-label", "Stop talking");
+    try { session(); } catch (e) { listening = false; finish(); }
+  }
+  function stop() {
+    if (!listening && !rec) return;
+    listening = false;
+    if (rec) { try { rec.stop(); } catch (e) { finish(); } } else finish();
+  }
+  function finish() {
+    btn.classList.remove("on");
+    btn.setAttribute("aria-label", "Talk to type");
+    if (field && spoken) field.dispatchEvent(new Event("change", { bubbles: true }));
+    spoken = "";
+  }
+
+  // keep the cursor in the box when the mic is pressed, so the phone keyboard and focus stay put
+  btn.addEventListener("pointerdown", function (e) { e.preventDefault(); });
+  btn.addEventListener("mousedown", function (e) { e.preventDefault(); });
+  btn.addEventListener("click", function (e) {
+    e.preventDefault(); e.stopPropagation();
+    if (listening) stop(); else { if (field && document.activeElement !== field) field.focus(); start(); }
+  });
+
+  document.addEventListener("focusin", function (e) {
+    if (e.target === btn) return;
+    if (isTextBox(e.target)) show(e.target); else if (field) hide();
+  });
+  document.addEventListener("focusout", function (e) {
+    if (e.target !== field) return;
+    setTimeout(function () { if (field && document.activeElement !== field && document.activeElement !== btn) hide(); }, 150);
+  });
+  // typing yourself takes over from the mic
+  document.addEventListener("keydown", function (e) { if (listening && e.target === field && e.key.length === 1) stop(); }, true);
+  addEventListener("scroll", schedule, true);
+  addEventListener("resize", schedule);
+  if (window.visualViewport) { visualViewport.addEventListener("resize", schedule); visualViewport.addEventListener("scroll", schedule); }
+  new MutationObserver(function (list) {
+    for (var i = 0; i < list.length; i++) if (list[i].target !== btn && !btn.contains(list[i].target)) { schedule(); return; }
+  }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "style", "hidden"] });
+  document.addEventListener("visibilitychange", function () { if (document.hidden) stop(); });
+  if (document.activeElement && isTextBox(document.activeElement)) show(document.activeElement);
+})();
+</script>
+</body>
+</html>
