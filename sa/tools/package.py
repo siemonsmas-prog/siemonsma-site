@@ -102,6 +102,8 @@ shutil.copy(HERE / "maintenance/maintenance.src.html", site / "maintenance" / "i
 # private new building page: checklist and messages for the occupancy team (sign-in, team list in Firestore)
 (site / "occupancy").mkdir()
 shutil.copy(HERE / "occupancy/occupancy.src.html", site / "occupancy" / "index.html")
+# crew tag/nameplate photo app for Limble (photos go to Clint's Google Drive through his Apps Script; set the /exec URL in tags/config.js)
+shutil.copytree(HERE / "tags", site / "tags")
 # talk to type: every page gets the mic for its text boxes (dictate/dictate.js, inlined so it works offline too)
 DICTATE = "<script>\n" + (HERE / "dictate" / "dictate.js").read_text() + "</script>\n"
 for page in site.rglob("*.html"):
