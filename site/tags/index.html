@@ -53,6 +53,7 @@ main{max-width:1100px;margin:0 auto;padding:12px 14px 100px;display:grid;gap:12p
 .cam{position:relative;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:58px;border-radius:12px;background:var(--accent);color:#fff;font:800 1.1rem system-ui,sans-serif;overflow:hidden;cursor:pointer}
 .cam input,.lib input{position:absolute;inset:0;opacity:0;width:100%;height:100%;font-size:0;cursor:pointer}
 .small{display:flex;gap:6px;flex-wrap:wrap}.small>*{flex:1 1 auto}
+.mh{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;text-align:left;border:0;background:none;padding:12px 14px;min-height:52px}.mps{display:flex;flex-wrap:wrap;gap:10px}.mp{display:flex;flex-direction:column;gap:4px;width:104px}.mp img{width:104px;height:104px;object-fit:cover;border-radius:8px;border:1px solid var(--line);background:var(--bg)}.mp .sk{width:104px;height:104px;border-radius:8px;border:1px dashed var(--line);font-size:.8rem;padding:6px;display:block}.mp .tg{font-size:.8rem;color:var(--muted)}.mp .tg.ok{color:var(--ok);font-weight:700}.mp button{min-height:36px;padding:4px;font-size:.85rem}
 .tray{display:flex;flex-wrap:wrap;gap:8px}.tray span{position:relative}.tray img{width:84px;height:84px;object-fit:cover;border-radius:8px;border:1px solid var(--line);display:block}.tray button{position:absolute;top:-8px;right:-8px;width:30px;height:30px;min-height:0;padding:0;border-radius:50%;background:#c92a2a;color:#fff;border:2px solid #fff;font-weight:800}
 .sendall{width:100%;min-height:58px;border-radius:12px;background:var(--ok);color:#fff;border:0;font:800 1.05rem system-ui,sans-serif}.cam.more{background:var(--panel);color:var(--accent);border:2px solid var(--accent);min-height:50px}
 .lib{position:relative;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:8px;min-height:44px;padding:8px 12px;font-weight:600;font-size:.95rem;background:var(--panel);overflow:hidden;cursor:pointer}
@@ -146,6 +147,26 @@ async function sendSkip(b,t,reason,note){ const id=b+'-'+t.k+'-s'+Date.now().toS
   Q.push(it); await qPut(it); local[b+'|'+t.k]=Date.now(); LS.set('tagLocalDone',JSON.stringify(local)); S.skip=null; S.pin=null; toast('Noted for Clint ✓ Next item'); rd(); flush() }
 function toast(t){ const d=document.createElement('div'); d.className='toast'; d.textContent=t; document.body.append(d); setTimeout(()=>d.remove(),2600) }
 
+/* ---------- my done items: see, add to, or take back what I sent ---------- */
+const IMG={};
+async function photo(id,full){ const key=id+(full?'|f':''); if(IMG[key]) return IMG[key]; const j=await get({action:'img',id,by:crewName,...(full?{full:1}:{})}); if(!j.ok) throw new Error(j.error); return IMG[key]='data:'+j.mime+';base64,'+j.data }
+function mine(b){ const by=srv.list.filter(x=>x.b===b&&x.by===crewName&&x.kind!=='withdrawn'), keys=new Set(by.map(x=>x.k));
+  Object.keys(local).forEach(lk=>{ const [lb,k]=lk.split('|'); if(lb===b) keys.add(k) });
+  return BY[b].items.filter(t=>keys.has(t.k)&&state(b,t.k).done).map(t=>({t,rows:by.filter(x=>x.k===t.k).sort((p,q)=>new Date(p.at)-new Date(q.at))})) }
+async function withdraw(b,k,ids){ for(const id of ids){ const j=await post({action:'withdraw',id,by:crewName}); if(!j.ok) throw new Error(j.error==='approved'?'Clint already approved that one':j.error||'error') } }
+function mineCard(b,m){ const t=m.t, k=t.k, open=S.mine===k, wait=Q.filter(x=>x.body.b===b&&x.body.k===k).length;
+  const rows=m.rows.map(r=>{ const ok=r.d==='ok'||r.d==='agree';
+    return `<span class="mp">${r.kind==='skip'?`<span class="sk">Can't get it:<br>${ex(r.reason||'')}</span>`:`<img alt="My picture" data-ph="${ex(r.id)}">`}<span class="tg ${ok?'ok':''}">${ok?'Approved ✓':r.d==='retake'?'Sent back':'Sent'}</span>${ok?'':`<button data-wd="${ex(r.id)}" aria-label="Remove this">Remove</button>`}</span>` }).join('');
+  return `<article class="card mine"><button class="mh" data-mine="${ex(k)}" aria-expanded="${open}"><span class="nm">${ex(t.name)}</span><span class="st">${m.rows.filter(r=>r.kind==='photo').length} picture${m.rows.filter(r=>r.kind==='photo').length===1?'':'s'}${wait?' · '+wait+' still sending':''} ${open?'▲':'▼'}</span></button>
+    ${open?`<div class="in"><div class="mps">${rows||'<span class="st">Still sending from this phone…</span>'}</div>
+      <div class="need"><b>Asked for</b>${ex(t.need)}</div>
+      ${(TRAY[k]||[]).length?`<div class="tray">${TRAY[k].map((x,i)=>`<span><img src="${x.url}" alt="New picture ${i+1}"><button data-untray="${ex(k)}" data-i="${i}" aria-label="Remove new picture ${i+1}">✕</button></span>`).join('')}</div><button class="sendall" data-send="${ex(k)}" ${S.busy[k]?'disabled':''}>✓ Send ${TRAY[k].length>1?TRAY[k].length+' more pictures':'1 more picture'}</button>`:''}
+      <label class="cam more">📷 Add a picture<input type="file" accept="image/*" capture="environment" data-up="${ex(k)}"></label>
+      <div class="small"><label class="lib">From phone<input type="file" accept="image/*" multiple data-up="${ex(k)}"></label>${m.rows.some(r=>r.d!=='ok'&&r.d!=='agree')?`<button data-reopen="${ex(k)}">Put back on my list</button>`:''}</div>
+      ${S.busy[k]?`<span class="msg">${ex(S.busy[k])}</span>`:''}${S.err[k]?`<span class="msg err">${ex(S.err[k])}</span>`:''}</div>`:''}</article>` }
+function mineSection(b){ const M=mine(b); if(!M.length) return '';
+  return `<section class="area" id="mineSec"><h3>My done items <span>${M.length}</span></h3><span class="st">What you sent here. Open one to add pictures, or remove one before Clint approves it.</span><div class="list">${M.map(m=>mineCard(b,m)).join('')}</div></section>` }
+
 /* ---------- walk pictures ---------- */
 function loadPack(p){ return PK[p]||(PK[p]=new Promise(ok=>{ const s=document.createElement('script'); s.src='t/'+p+'.js'; s.onload=()=>ok(); s.onerror=()=>{delete PK[p];ok()}; document.head.append(s) })) }
 let io=null; function pics(root){ if(!io) io=new IntersectionObserver(es=>es.forEach(async e=>{ if(!e.isIntersecting) return; io.unobserve(e.target); const k=e.target.dataset.tk, p=e.target.dataset.tp; await loadPack(p); if(TH[k]) e.target.src=TH[k] }),{rootMargin:'600px'});
@@ -197,13 +218,14 @@ function drawPick(v){ $('title').textContent='Tag Photos'; let all=0,dn=0;
   bind(v); v.querySelectorAll('[data-b]').forEach(x=>x.onclick=()=>location.hash='b-'+x.dataset.b); v.querySelectorAll('[data-review]').forEach(x=>x.onclick=()=>location.hash='review') }
 function groups(b){ const g={}, q=S.q.trim().toLowerCase(); BY[b].items.forEach(t=>{ if(state(b,t.k).done) return; if(q&&![t.name,t.where,t.need,t.area,t.k].join(' ').toLowerCase().includes(q)) return; (g[t.area]=g[t.area]||[]).push(t) }); return Object.entries(g).map(([name,items])=>({name,items})) }
 function drawB(v){ const b=S.b, c=count(b), G=groups(b), left=c.total-c.done; $('title').textContent=b.startsWith('FLEET')?'Mobile equipment':'Building '+b;
-  v.innerHTML=`${qBar()}<div class="top"><div class="row"><h2>${ex(BY[b].name)}</h2><span class="st">${left} left</span></div><div class="row"><div class="pbar"><i style="width:${c.total?c.done/c.total*100:0}%"></i></div><span class="st">${c.done} of ${c.total} done</span></div></div>
+  v.innerHTML=`${qBar()}<div class="top"><div class="row"><h2>${ex(BY[b].name)}</h2><span class="st">${left} left</span></div><div class="row"><div class="pbar"><i style="width:${c.total?c.done/c.total*100:0}%"></i></div><span class="st">${c.done} of ${c.total} done</span></div>${mine(b).length&&!S.map?`<button data-jump="mineSec" style="min-height:36px;padding:4px 10px">✎ My done items · ${mine(b).length}</button>`:''}</div>
     <form id="ff" class="row"><input id="qIn" type="search" enterkeyhint="search" placeholder="Find, e.g. water heater" value="${ex(S.q)}" style="flex:1 1 200px">${S.q?'<button type="button" data-clear>Clear</button>':''}</form>
     ${PL[b]?`<div class="tabs"><button aria-pressed="${!S.map}" data-view="list">☰ List</button><button aria-pressed="${S.map}" data-view="map">🗺️ Map</button></div>`:''}
     ${!S.map&&G.length>1?`<div class="chips">${G.map((g,i)=>`<button data-jump="a${i}">${ex(g.name.length>30?g.name.slice(0,28)+'…':g.name)} · ${g.items.length}</button>`).join('')}</div>`:''}
     ${S.map&&PL[b]?mapView(b,G):G.length?G.map((g,i)=>`<section class="area" id="a${i}"><h3>${ex(g.name)} <span>${g.items.length} to do</span></h3><div class="list">${g.items.map(t=>card(b,t)).join('')}</div></section>`).join(''):`<div class="empty">${S.q?'Nothing left that matches.':'<b>Building done.</b> Every item here has a picture. Thank you!'}</div>`}
+    ${S.map?'':mineSection(b)}
     <p class="st">Taking photos as <b>${ex(crewName)}</b> · <a href="#" data-editname>change</a></p>`;
-  bind(v); pics(v) }
+  bind(v); pics(v); v.querySelectorAll('.mine img[data-ph]').forEach(async i=>{ try{ i.src=await photo(i.dataset.ph) }catch(e){ i.alt='Picture not loaded' } }) }
 function mapView(b,G){ let n=0; const pins=[], off=[]; G.forEach(g=>g.items.forEach(t=>{ n++; if(t.x!=null) pins.push({k:t.k,x:t.x,z:t.z,n,label:t.name}); else off.push(t) }));
   const sel=S.pin&&G.flatMap(g=>g.items).find(t=>t.k===S.pin);
   return `<div class="row"><span class="st" style="flex:1">${pins.length} markers. Tap one to see what to photograph. It disappears once the picture is sent.</span><button data-zoom="-1" aria-label="Zoom out">−</button><button data-zoom="1" aria-label="Zoom in">+</button></div>
@@ -240,13 +262,18 @@ function bind(v){ const b=S.b, it=k=>b&&BY[b].items.find(t=>t.k===k);
   v.querySelectorAll('[data-reason]').forEach(x=>x.onclick=()=>{ const t=it(S.skip); if(t) sendSkip(b,t,x.dataset.reason,($('skipNote')||{}).value||'') });
   v.querySelectorAll('input[data-up]').forEach(x=>x.onchange=()=>{ const t=it(x.dataset.up), f=[...x.files]; x.value=''; if(t&&f.length) addTray(t.k,f) });
   v.querySelectorAll('[data-untray]').forEach(x=>x.onclick=()=>dropTray(x.dataset.untray,+x.dataset.i));
-  v.querySelectorAll('[data-send]').forEach(x=>x.onclick=()=>{ const t=it(x.dataset.send); if(t) sendTray(b,t) }) }
+  v.querySelectorAll('[data-send]').forEach(x=>x.onclick=()=>{ const t=it(x.dataset.send); if(t) sendTray(b,t) });
+  v.querySelectorAll('[data-mine]').forEach(x=>x.onclick=()=>{ S.mine=S.mine===x.dataset.mine?null:x.dataset.mine; rd(true) });
+  v.querySelectorAll('.mine img[data-ph]').forEach(x=>x.onclick=async()=>{ try{ light(await photo(x.dataset.ph,true)) }catch(e){ light(x.src) } });
+  v.querySelectorAll('[data-wd]').forEach(x=>x.onclick=async()=>{ if(!x.dataset.sure){ x.dataset.sure=1; x.textContent='Tap again to remove'; return } x.disabled=true;
+    try{ await withdraw(b,S.mine,[x.dataset.wd]); toast('Removed ✓'); await refresh() }catch(e){ x.disabled=false; toast('Not removed: '+e.message) } });
+  v.querySelectorAll('[data-reopen]').forEach(x=>x.onclick=async()=>{ const k=x.dataset.reopen; if(!x.dataset.sure){ x.dataset.sure=1; x.textContent='Tap again: removes your pictures'; return } x.disabled=true;
+    const ids=srv.list.filter(r=>r.b===b&&r.k===k&&r.by===crewName&&r.kind!=='withdrawn'&&r.d!=='ok'&&r.d!=='agree').map(r=>r.id);
+    try{ await withdraw(b,k,ids); delete local[b+'|'+k]; LS.set('tagLocalDone',JSON.stringify(local)); S.mine=null; toast('Back on your list ✓'); await refresh() }catch(e){ x.disabled=false; toast('Not changed: '+e.message) } }) }
 
 /* ---------- Clint: approve ---------- */
-const IMG={};
-async function photo(id,full){ const key=id+(full?'|f':''); if(IMG[key]) return IMG[key]; const j=await get({action:'img',id,...(full?{full:1}:{})}); if(!j.ok) throw new Error(j.error); return IMG[key]='data:'+j.mime+';base64,'+j.data }
 function drawReview(v){ $('title').textContent='Approve tag photos'; if(!admin){ v.innerHTML='<p class="lead">Only Clint can approve. This phone is signed in with the crew PIN.</p><button data-repin>Use a different PIN</button>'; v.querySelector('[data-repin]').onclick=()=>{pin='';LS.set('tagPin','');rd(true)}; return }
-  const L=[...srv.list].sort((p,q)=>new Date(q.at)-new Date(p.at));
+  const L=srv.list.filter(r=>r.kind!=='withdrawn').sort((p,q)=>new Date(q.at)-new Date(p.at));
   const isNew=r=>!r.d, ready=r=>r.kind==='photo'&&r.d==='ok'&&r.read&&!r.limbleOK;
   const T={new:L.filter(isNew),ready:L.filter(ready),done:L.filter(r=>!isNew(r)&&!ready(r))}, list=T[S.rv];
   v.innerHTML=`<p class="lead">Pictures from the crew, newest first. <b>Approve</b> if it shows what was asked. <b>Retake</b> puts the item back on their list with your note. After you approve, Claude reads the plate and the values show under <b>Ready for Limble</b> for your final OK. Nothing goes into Limble before that.</p>
