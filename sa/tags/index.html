@@ -53,6 +53,8 @@ main{max-width:1100px;margin:0 auto;padding:12px 14px 100px;display:grid;gap:12p
 .cam{position:relative;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:58px;border-radius:12px;background:var(--accent);color:#fff;font:800 1.1rem system-ui,sans-serif;overflow:hidden;cursor:pointer}
 .cam input,.lib input{position:absolute;inset:0;opacity:0;width:100%;height:100%;font-size:0;cursor:pointer}
 .small{display:flex;gap:6px;flex-wrap:wrap}.small>*{flex:1 1 auto}
+.tray{display:flex;flex-wrap:wrap;gap:8px}.tray span{position:relative}.tray img{width:84px;height:84px;object-fit:cover;border-radius:8px;border:1px solid var(--line);display:block}.tray button{position:absolute;top:-8px;right:-8px;width:30px;height:30px;min-height:0;padding:0;border-radius:50%;background:#c92a2a;color:#fff;border:2px solid #fff;font-weight:800}
+.sendall{width:100%;min-height:58px;border-radius:12px;background:var(--ok);color:#fff;border:0;font:800 1.05rem system-ui,sans-serif}.cam.more{background:var(--panel);color:var(--accent);border:2px solid var(--accent);min-height:50px}
 .lib{position:relative;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:8px;min-height:44px;padding:8px 12px;font-weight:600;font-size:.95rem;background:var(--panel);overflow:hidden;cursor:pointer}
 .msg{font-weight:700;font-size:.9rem}.msg.err{color:var(--red)}.msg.ok{color:var(--ok)}
 .skip{display:grid;gap:6px;border:1px dashed var(--line);border-radius:10px;padding:10px}.skip .opts{display:flex;gap:6px;flex-wrap:wrap}.skip .opts button{font-weight:500}
@@ -122,14 +124,23 @@ const b64=blob=>new Promise((ok,no)=>{ const r=new FileReader(); r.onload=()=>ok
 function scaled(file,max,q){ return new Promise((ok,no)=>{ const u=URL.createObjectURL(file), im=new Image(); im.onload=()=>{ let w=im.naturalWidth,h=im.naturalHeight; const k=Math.min(1,max/Math.max(w,h));
   const c=document.createElement('canvas'); c.width=Math.round(w*k); c.height=Math.round(h*k); c.getContext('2d').drawImage(im,0,0,c.width,c.height); URL.revokeObjectURL(u); c.toBlob(b=>b?ok(b):no(new Error('convert')),'image/jpeg',q) };
   im.onerror=()=>{URL.revokeObjectURL(u);no(new Error('This picture could not be read'))}; im.src=u }) }
-async function sendPhoto(b,t,file){ const k=t.k; delete S.err[k]; S.busy[k]='Getting the picture ready…'; rd();
-  try{ let full=file; if(!/^image\/(jpeg|png|webp)$/i.test(file.type||'')||file.size>15e6) full=await scaled(file,5000,.92);   // full size; only re-saved if not a normal JPEG or very large
-    const prev=await scaled(file,1000,.75); const id=b+'-'+k+'-'+Date.now().toString(36);
-    const body={action:'upload',id,b,k,label:t.name,need:t.need,byName:crewName,takenAt:Date.now(),mime:full.type||'image/jpeg',ext:/png/.test(full.type)?'png':'jpg',
+const TRAY={};   // pictures picked for an item but not sent yet: k -> [{file,url}]
+function addTray(k,files){ const a=TRAY[k]=TRAY[k]||[]; [...files].forEach(f=>a.push({file:f,url:URL.createObjectURL(f)})); delete S.err[k]; rd(true) }
+function dropTray(k,i){ const a=TRAY[k]||[]; const [x]=a.splice(i,1); if(x) URL.revokeObjectURL(x.url); if(!a.length) delete TRAY[k]; rd(true) }
+async function sendTray(b,t){ const k=t.k, a=TRAY[k]||[]; if(!a.length) return; delete S.err[k];
+  try{ const ts=Date.now().toString(36);
+    for(let i=0;i<a.length;i++){ S.busy[k]=a.length>1?`Getting picture ${i+1} of ${a.length} ready…`:'Getting the picture ready…'; rd(true);
+      const it=await buildPhoto(b,t,a[i].file,b+'-'+k+'-'+ts+'-'+(i+1),i+1,a.length); Q.push(it); await qPut(it) }
+    a.forEach(x=>URL.revokeObjectURL(x.url)); delete TRAY[k]; local[b+'|'+k]=Date.now(); LS.set('tagLocalDone',JSON.stringify(local));
+    delete S.busy[k]; if(S.pin===k) S.pin=null; const n=a.length>1?a.length+' pictures':'Picture';
+    toast(navigator.onLine?n+' saved ✓ Sending… next item':n+' saved on your phone ✓ They send when you have signal'); rd(); flush() }
+  catch(e){ delete S.busy[k]; S.err[k]=(e&&e.message)||'Something went wrong. Try again.'; rd(true) } }
+async function buildPhoto(b,t,file,id,n,of){ const k=t.k;
+  { let full=file; if(!/^image\/(jpeg|png|webp)$/i.test(file.type||'')||file.size>15e6) full=await scaled(file,5000,.92);   // full size; only re-saved if not a normal JPEG or very large
+    const prev=await scaled(file,1000,.75);
+    const body={action:'upload',id,b,k,label:t.name+(of>1?` (picture ${n} of ${of})`:''),need:t.need,byName:crewName,takenAt:Date.now(),mime:full.type||'image/jpeg',ext:/png/.test(full.type)?'png':'jpg',
       loc:{area:t.area,where:t.where||'',...(t.x!=null?{x:t.x,z:t.z,y:t.y}:{}),...(t.lim?{limbleId:t.lim}:{})},data:await b64(full),preview:await b64(prev)};
-    const it={id,body}; Q.push(it); await qPut(it); local[b+'|'+k]=Date.now(); LS.set('tagLocalDone',JSON.stringify(local));
-    delete S.busy[k]; if(S.pin===k) S.pin=null; toast(navigator.onLine?'Picture saved ✓ Sending… next item':'Saved on your phone ✓ It sends when you have signal'); rd(); flush() }
-  catch(e){ delete S.busy[k]; S.err[k]=(e&&e.message)||'Something went wrong. Try again.'; rd() } }
+    return {id,body} } }
 async function sendSkip(b,t,reason,note){ const id=b+'-'+t.k+'-s'+Date.now().toString(36);
   const it={id,body:{action:'skip',id,b,k:t.k,label:t.name,need:t.need,byName:crewName,takenAt:Date.now(),reason,note,loc:{area:t.area,where:t.where||'',...(t.x!=null?{x:t.x,z:t.z}:{}),...(t.lim?{limbleId:t.lim}:{})}}};
   Q.push(it); await qPut(it); local[b+'|'+t.k]=Date.now(); LS.set('tagLocalDone',JSON.stringify(local)); S.skip=null; S.pin=null; toast('Noted for Clint ✓ Next item'); rd(); flush() }
@@ -178,7 +189,7 @@ function drawName(v){ $('title').textContent='Tag Photos';
 function drawPick(v){ $('title').textContent='Tag Photos'; let all=0,dn=0;
   const cards=B.map(b=>{ const c=count(b.id); all+=c.total; dn+=c.done; const left=c.total-c.done;
     return `<button data-b="${ex(b.id)}"><b>${ex(b.id.startsWith('FLEET')?'Mobile':b.id)}</b><span>${ex(b.name)}</span><div class="pbar"><i style="width:${c.total?c.done/c.total*100:0}%"></i></div><span class="${left?'':'done'}">${left?left+' left of '+c.total:'All done ✓'}</span></button>` }).join('');
-  v.innerHTML=`${qBar()}<p class="lead">Pick the building you're in. Each item shows a picture from the walk so you can find it, and exactly what to take a picture of: usually the <b>nameplate</b> with make, model and serial number. Once you send a picture the item drops off your list.</p>
+  v.innerHTML=`${qBar()}<p class="lead">Pick the building you're in. Each item shows a picture from the walk so you can find it, and exactly what to take a picture of: usually the <b>nameplate</b> with make, model and serial number. Take as many pictures as you need (nameplate, tag, serial), then tap <b>Send</b>. The item then drops off your list.</p>
     <div class="row"><div class="pbar"><i style="width:${all?dn/all*100:0}%"></i></div><span class="st">${dn} of ${all} done</span></div>
     <div class="pick">${cards}</div>
     <p class="st">Taking photos as <b>${ex(crewName)}</b> · <a href="#" data-editname>change</a>${srv.err==='offline'?' · offline, showing what this phone knows':''}</p>
@@ -203,8 +214,11 @@ function card(b,t){ const k=t.k, st=state(b,t.k), tk=b+'/'+k;
     <div class="in"><span class="nm">${ex(t.name)}</span>${t.where?`<span class="wh">📍 ${ex(t.where)}</span>`:''}
       ${st.back?`<div class="back"><b>Clint sent this back:</b> ${ex(st.back)}</div>`:''}
       <div class="need"><b>Take a picture of</b>${ex(t.need)}</div><span class="why">Why: ${ex(t.why)}</span>
-      <label class="cam">📷 Take photo<input type="file" accept="image/*" capture="environment" data-up="${ex(k)}"></label>
-      <div class="small"><label class="lib">From phone<input type="file" accept="image/*" data-up="${ex(k)}"></label>${t.x!=null&&!S.map?`<button data-where="${ex(k)}">${S.where===k?'Hide map':'Where is it?'}</button>`:''}<button data-skip="${ex(k)}">Can't get it</button></div>
+      ${(TRAY[k]||[]).length?`<div class="tray">${TRAY[k].map((x,i)=>`<span><img src="${x.url}" alt="Picture ${i+1}"><button data-untray="${ex(k)}" data-i="${i}" aria-label="Remove picture ${i+1}">✕</button></span>`).join('')}</div>
+        <button class="sendall" data-send="${ex(k)}" ${S.busy[k]?'disabled':''}>✓ Send ${TRAY[k].length>1?TRAY[k].length+' pictures':'picture'}. Done with this item</button>
+        <span class="st">Need more? Take another picture before you send.</span>`:''}
+      <label class="cam${(TRAY[k]||[]).length?' more':''}">📷 ${(TRAY[k]||[]).length?'Take another':'Take photo'}<input type="file" accept="image/*" capture="environment" data-up="${ex(k)}"></label>
+      <div class="small"><label class="lib">From phone<input type="file" accept="image/*" multiple data-up="${ex(k)}"></label>${t.x!=null&&!S.map?`<button data-where="${ex(k)}">${S.where===k?'Hide map':'Where is it?'}</button>`:''}<button data-skip="${ex(k)}">Can't get it</button></div>
       ${S.where===k&&!S.map?`<div class="mapwrap" style="max-height:60vh">${planSVG(b,[{k,x:t.x,z:t.z,me:true,label:t.name}],t.area,1)}</div><span class="st">Red dot = the item. North is up.</span>`:''}
       ${S.skip===k?`<div class="skip"><span class="st">Pick a reason. Clint will see it.</span><div class="opts">${["No nameplate on it","Nameplate can't be read","Can't reach it safely","Can't find it","It's gone / removed"].map(r=>`<button data-reason="${ex(r)}">${ex(r)}</button>`).join('')}</div><textarea id="skipNote" placeholder="Note (optional)"></textarea><button data-skipx>Cancel</button></div>`:''}
       ${S.busy[k]?`<span class="msg">${ex(S.busy[k])}</span>`:''}${S.err[k]?`<span class="msg err">${ex(S.err[k])}</span>`:''}</div></article>` }
@@ -224,7 +238,9 @@ function bind(v){ const b=S.b, it=k=>b&&BY[b].items.find(t=>t.k===k);
   v.querySelectorAll('[data-skip]').forEach(x=>x.onclick=()=>{S.skip=S.skip===x.dataset.skip?null:x.dataset.skip;rd(true)});
   v.querySelectorAll('[data-skipx]').forEach(x=>x.onclick=()=>{S.skip=null;rd(true)});
   v.querySelectorAll('[data-reason]').forEach(x=>x.onclick=()=>{ const t=it(S.skip); if(t) sendSkip(b,t,x.dataset.reason,($('skipNote')||{}).value||'') });
-  v.querySelectorAll('input[data-up]').forEach(x=>x.onchange=()=>{ const t=it(x.dataset.up), f=x.files[0]; x.value=''; if(t&&f) sendPhoto(b,t,f) }) }
+  v.querySelectorAll('input[data-up]').forEach(x=>x.onchange=()=>{ const t=it(x.dataset.up), f=[...x.files]; x.value=''; if(t&&f.length) addTray(t.k,f) });
+  v.querySelectorAll('[data-untray]').forEach(x=>x.onclick=()=>dropTray(x.dataset.untray,+x.dataset.i));
+  v.querySelectorAll('[data-send]').forEach(x=>x.onclick=()=>{ const t=it(x.dataset.send); if(t) sendTray(b,t) }) }
 
 /* ---------- Clint: approve ---------- */
 const IMG={};
