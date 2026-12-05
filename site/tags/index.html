@@ -99,8 +99,9 @@ let local=JSON.parse(LS.get('tagLocalDone')||'{}');   // sent from this phone: h
 /* ---------- server ---------- */
 async function get(params){ const u=API+'?'+new URLSearchParams({...params,pin}); const r=await fetch(u,{redirect:'follow'}); return r.json() }
 async function post(body){ const r=await fetch(API,{method:'POST',body:JSON.stringify({...body,pin}),redirect:'follow'}); return r.json() }
-async function refresh(){ if(!API||!pin) return; try{ const j=await get({action:'list'}); if(j.ok){ srv={list:j.list,ok:true,err:''}; admin=!!j.admin;
+async function refresh(){ if(!API||!pin) return; try{ const j=await get({action:'list'}); if(j.ok){ srv={list:j.list,ok:true,err:'',paused:false}; admin=!!j.admin;
       const keys=new Set(j.list.map(x=>x.b+'|'+x.k)); Object.keys(local).forEach(k=>{ if(keys.has(k)) delete local[k] }); LS.set('tagLocalDone',JSON.stringify(local)) }
+    else if(j.error==='paused'){ srv.paused=true }
     else if(j.error==='pin'){ pin=''; LS.set('tagPin',''); } else srv.err=j.error||'error' }catch(e){ srv.err='offline' } rd() }
 setInterval(refresh,60000); document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'){refresh();flush()} }); addEventListener('online',()=>{refresh();flush()});
 
@@ -118,7 +119,7 @@ async function qPut(it){ try{ const d=await idb(); d.transaction('q','readwrite'
 async function qDel(id){ try{ const d=await idb(); d.transaction('q','readwrite').objectStore('q').delete(id) }catch(e){} }
 (async()=>{ try{ const d=await idb(); const r=d.transaction('q').objectStore('q').getAll(); r.onsuccess=()=>{ Q=r.result||[]; rd(); setTimeout(flush,3000) } }catch(e){} })();
 let busyQ=false; async function flush(){ if(busyQ||!Q.length||!navigator.onLine) return; busyQ=true;
-  for(const it of [...Q]){ try{ const j=await post(it.body); if(j.ok){ Q=Q.filter(x=>x.id!==it.id); qDel(it.id) } else if(j.error==='pin'){ break } }catch(e){ break } }
+  for(const it of [...Q]){ try{ const j=await post(it.body); if(j.ok){ Q=Q.filter(x=>x.id!==it.id); qDel(it.id) } else if(j.error==='pin'||j.error==='paused'){ break } }catch(e){ break } }
   busyQ=false; rd(); if(Q.length) setTimeout(flush,30000); else refresh() }
 setInterval(()=>{ if(Q.length) flush() },30000);
 const b64=blob=>new Promise((ok,no)=>{ const r=new FileReader(); r.onload=()=>ok(String(r.result).split(',')[1]); r.onerror=()=>no(r.error); r.readAsDataURL(blob) });
@@ -193,6 +194,7 @@ let rT=0; function rd(now){ clearTimeout(rT); const go=()=>{ const ae=document.a
     const mw=document.querySelector('.mapwrap'), ms=mw?[mw.scrollLeft,mw.scrollTop]:null, y=scrollY; draw(); if(!now) scrollTo(0,y); const nw=document.querySelector('.mapwrap'); if(nw&&ms){nw.scrollLeft=ms[0];nw.scrollTop=ms[1]} }; if(now) go(); else rT=setTimeout(go,100) }
 function draw(){ const v=$('view'); $('back').hidden=!(S.b||S.review);
   if(!API){ v.innerHTML='<div class="warn"><b>Not connected yet.</b> Claude still has to link this page to Clint\'s Google Drive.</div>'; return }
+  if(srv.paused&&!admin){ $('title').textContent='Tag Photos'; $('back').hidden=true; v.innerHTML='<div class="box"><b>Paused</b><span class="st">Clint has paused the tag photo app for now. Nothing you sent is lost. Check back with Clint.</span></div>'+qBar(); return }
   if(!pin) return drawPin(v);
   if(!crewName||S.editName) return drawName(v);
   if(S.review) return drawReview(v);
@@ -202,7 +204,8 @@ function drawPin(v){ $('title').textContent='Tag Photos';
   v.innerHTML=`<div class="box"><b>Enter the crew PIN</b><span class="st">Clint gives this to you. You only need it once on this phone.</span>
     <form id="pf" class="row"><input id="pinIn" inputmode="numeric" autocomplete="one-time-code" placeholder="PIN" style="flex:1 1 140px"><button>Go</button></form><span id="pe" class="msg err"></span></div>`;
   $('pf').onsubmit=async e=>{ e.preventDefault(); const p=$('pinIn').value.trim(); if(!p) return; $('pe').textContent='Checking…';
-    try{ const r=await fetch(API+'?'+new URLSearchParams({action:'ping',pin:p})); const j=await r.json(); if(j.crew){ pin=p; LS.set('tagPin',p); admin=!!j.admin; refresh(); rd(true) } else $('pe').textContent='That PIN did not work.' }
+    try{ const r=await fetch(API+'?'+new URLSearchParams({action:'ping',pin:p})); const j=await r.json(); if(j.paused){ srv.paused=true; $('pe').textContent='The photo app is paused right now. Check with Clint.'; return }
+    if(j.crew){ pin=p; LS.set('tagPin',p); admin=!!j.admin; refresh(); rd(true) } else $('pe').textContent='That PIN did not work.' }
     catch(err){ $('pe').textContent='No connection. Try again when you have signal.' } } }
 function drawName(v){ $('title').textContent='Tag Photos';
   v.innerHTML=`<div class="box"><b>Your name</b><span class="st">So Clint knows who took each picture.</span><form id="nf" class="row"><input id="nameIn" autocomplete="name" placeholder="First and last name" value="${ex(crewName)}" style="flex:1 1 180px"><button>Save</button></form></div>`;
