@@ -111,11 +111,12 @@ for page in site.rglob("*.html"):
     if "__dictateLoaded" not in s and "</body>" in s:
         i = s.rindex("</body>")
         page.write_text(s[:i] + DICTATE + s[i:])
-# Building Z 3D tour (hidden link, noindex; not linked from the home page). Copied after the
-# dictate step so the 12 MB page stays as built; left out of the zip to keep it small.
+# Building Z 3D tour (hidden link, noindex; not linked from the home page): index.html picks
+# exterior.html or office.html by the #view tag. Copied after the dictate step so the pages stay
+# as built; left out of the zip to keep it small.
 (site / "building-z").mkdir()
 zipbase = HERE.parent / "siemonsma-site"
 shutil.make_archive(str(zipbase), "zip", site)
 shutil.move(str(zipbase) + ".zip", site / "siemonsma-site.zip")
-shutil.copy(HERE / "building-z/building-z.src.html", site / "building-z" / "index.html")
+shutil.rmtree(site / "building-z"); shutil.copytree(HERE / "building-z", site / "building-z")
 print("built", site, "and", site / "siemonsma-site.zip")

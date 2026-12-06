@@ -1,0 +1,13 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Building Z | Building tour</title><style>html,body,iframe{width:100%;height:100%;margin:0;border:0;display:block}body{background:#19242a;color:white;font:16px system-ui}p{margin:0;padding:1rem}iframe[hidden]{display:none}</style></head><body><p role="status">Opening Building Z…</p><iframe title="Building Z" hidden></iframe>
+<script>
+{const floors=['both-floors','first-floor','second-floor','break-room'];
+const frame=document.querySelector('iframe'),statusLine=document.querySelector('p');
+function show(){
+ const key=location.hash.slice(1),indoor=floors.includes(key);
+ frame.title=indoor?'Building Z office interior':'Building Z exterior';
+ statusLine.hidden=true;frame.hidden=false;
+ const url=(indoor?'office.html':'exterior.html')+(key?'#'+key:'');
+ if(frame.getAttribute('src')!==url)frame.setAttribute('src',url);
+}
+addEventListener('hashchange',show);show();}
+</script></body></html>
