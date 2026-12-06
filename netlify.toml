@@ -11,3 +11,8 @@
   for = "/sw.js"
   [headers.values]
     Cache-Control = "no-cache"
+
+[[headers]]
+  for = "/building-z/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
