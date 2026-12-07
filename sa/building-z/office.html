@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><script>(()=>{const k=decodeURIComponent(location.hash.slice(1)),h=document.documentElement,
 F={'both-floors':3,'first-floor':0,'second-floor':1,'break-room':2},
-P=['phase-5','phase-5-grading','phase-5-electrical','original-warehouse','east-yard','yard-2','north-up','creek-contours','yard-culvert','west-wall','campus','november-extension','470th-avenue'];
+P=['phase-5','road-pond-house','south-gis-land','phase-5-low-ground','south-apron-lights','phase-5-driveway','phase-5-walk','phase-5-grading','phase-5-electrical','original-warehouse','east-yard','yard-2','north-up','creek-contours','yard-culvert','west-wall','campus','november-extension','470th-avenue'];
 if(k in F)h.setAttribute('data-initial-floor',F[k]);
 if(k==='mezzanine-front')h.setAttribute('data-initial-mezzanine-front','');
 if(k==='shop-striping'||P.includes(k))h.setAttribute('data-phase-view',k);
@@ -5722,6 +5722,9 @@ for(let U of[T+8,E-9]){
 function createMezzanineBranding(){
  const group=new Je();
  group.name='Mezzanine identity | Owner reference above south W2 windows';
+ // Owner retained this layout for possible reinstatement.
+ const showMezzanineWallDisplay=false;
+ if(!showMezzanineWallDisplay)return group;
  const faces=new Map();
  function polygon(finish,outline,front,back){
   const triangles=faces.get(finish)||[];faces.set(finish,triangles);
