@@ -10,6 +10,7 @@
 <style>
 :root{--ink:#0f172a;--mut:#64748b;--line:#e2e8f0;--bg:#f1f5f9;--card:#fff;--brand:#0b111b;--acc:#f59e0b;--hi:#dc2626;--med:#d97706;--lo:#2563eb;--ok:#16a34a}
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 body{margin:0;font:16px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink);background:var(--bg);padding-bottom:110px}
 header{background:var(--brand);color:#fff;padding:calc(env(safe-area-inset-top) + 14px) 16px 14px;position:sticky;top:0;z-index:5}
 header h1{margin:0;font-size:19px;letter-spacing:.2px}
@@ -53,6 +54,8 @@ label{display:block;font-size:13px;font-weight:700;color:#334155;margin:12px 0 5
 .seg button.on[data-v=High]{background:#fee2e2;border-color:var(--hi)}
 .seg button.on[data-v=Medium]{background:#fef3c7;border-color:var(--med)}
 .seg button.on[data-v=Low]{background:#dbeafe;border-color:var(--lo)}
+.seg button.on[data-v=yes]{background:#ede9fe;border-color:#7c3aed}.seg button.on[data-v=no]{background:#f1f5f9;border-color:#94a3b8}
+.seg button.on[data-v=Open]{background:#fef3c7;border-color:var(--med)}.seg button.on[data-v=Done]{background:#dcfce7;border-color:var(--ok)}
 .photos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .photos .ph{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;background:#e2e8f0}
 .photos .ph img{width:100%;height:100%;object-fit:cover}
@@ -75,12 +78,16 @@ label{display:block;font-size:13px;font-weight:700;color:#334155;margin:12px 0 5
 .rooms b{width:100%;font-size:12px;color:#334155;margin-top:4px}
 .rooms button{background:#f1f5f9;color:var(--ink);font-weight:500;font-size:14px;padding:8px 10px}
 .rooms button.on{background:#0369a1;color:#fff}
+.pill.appr{background:#7c3aed}.pill.pc{background:#0f766e}
+.mgrbar{background:#ede9fe;border:1px solid #c4b5fd;border-radius:12px;padding:10px;margin-bottom:10px;font-size:14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.mgrbar button{padding:8px 12px;font-size:14px;background:#7c3aed;color:#fff}
+.apprRow{background:#f5f3ff;border:1px solid #c4b5fd;border-radius:12px;padding:10px;margin-top:14px}
 .linkbtn{background:none;color:#93c5fd;padding:0;font-weight:600;font-size:13px}
 </style>
 </head><body>
 <header>
   <h1>Building Z Punch List</h1>
-  <div class="sub"><span id="who"></span><span id="sync"></span><button class="linkbtn" id="meBtn">Change name</button></div>
+  <div class="sub"><span id="who"></span><span id="sync"></span><button class="linkbtn" id="meBtn">Change name</button><button class="linkbtn" id="mgrBtn">Manager sign-in</button></div>
 </header>
 
 <div class="wrap" id="main" hidden>
@@ -92,8 +99,9 @@ label{display:block;font-size:13px;font-weight:700;color:#334155;margin:12px 0 5
   <div class="bar">
     <select id="fWho"><option value="">Everyone</option><option value="me">Just mine</option></select>
     <select id="fArea"><option value="">All areas</option></select>
-    <select id="fStatus"><option value="Open">Open items</option><option value="">Open + done</option><option value="Done">Done only</option></select>
+    <select id="fStatus"><option value="Open">Open items</option><option value="">Open + done</option><option value="Done">Done only</option><option value="_appr">Approved – not in Procore yet</option><option value="_pc">In Procore</option><option value="_unappr">Open – not approved yet</option></select>
   </div>
+  <div class="mgrbar" id="mgrBar" hidden><b>Manager</b><span id="mgrCount"></span><button id="apprAll">Approve all shown</button></div>
   <div class="tabs"><button class="on" data-tab="list">List</button><button data-tab="map">Map</button></div>
   <div class="bar">
     <button class="btn" id="pdfBtn" style="flex:1">📄 Make PDF of this list</button>
@@ -142,15 +150,25 @@ label{display:block;font-size:13px;font-weight:700;color:#334155;margin:12px 0 5
     <label>Status</label>
     <div class="seg" id="stSeg"><button data-v="Open">Open</button><button data-v="Done">Done</button></div>
   </div>
+  <div class="apprRow" id="apprRow" hidden><label style="margin:0 0 6px">Approval (manager)</label>
+    <div class="seg" id="apSeg"><button data-v="no">Not approved</button><button data-v="yes">Approved for Procore</button></div>
+    <div class="note" id="pcNote"></div></div>
   <div class="row"><button class="btn" id="itemSave">Save item</button></div>
   <div class="row" id="delRow" hidden><button class="btn-danger" id="itemDel">Delete item</button></div>
 </div></div>
 
+<div class="sheet" id="mgrSheet"><div class="panel">
+  <h2>Manager sign-in<button id="mgrClose" aria-label="Close">×</button></h2>
+  <p class="note">For Clint only: approving items for Procore. Same sign-in as the project tracker.</p>
+  <label for="mgrEmail">Email</label><input id="mgrEmail" type="email" autocomplete="username">
+  <label for="mgrPass">Password</label><input id="mgrPass" type="password" autocomplete="current-password">
+  <div class="row"><button class="btn" id="mgrGo">Sign in</button></div>
+</div></div>
 <div class="toast" id="toast"></div>
 
 <script src="../tracker/config.js"></script>
 <script type="module">
-import {initializeApp,initializeFirestore,persistentLocalCache,persistentMultipleTabManager,connectFirestoreEmulator,collection,doc,query,where,onSnapshot,setDoc,deleteDoc,getDocs}
+import {initializeApp,getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut,initializeFirestore,persistentLocalCache,persistentMultipleTabManager,connectFirestoreEmulator,collection,doc,query,where,onSnapshot,setDoc,deleteDoc,getDocs}
   from "../tracker/vendor/firebase.js";
 
 const LIST = "Building Z";
@@ -166,7 +184,10 @@ if (urlK) store.set("punchK", urlK.trim());
 const K = urlK || store.get("punchK");
 if (!K) { $("#locked").hidden = false; throw new Error("no team code"); }
 
-const app = initializeApp(window.APP_CONFIG.firebase, "punch");
+const app = initializeApp(window.APP_CONFIG.firebase);
+const auth = getAuth(app);
+const OWNER = String(window.APP_CONFIG.ownerEmail || "").toLowerCase();
+let MGR = false;
 let db;
 try { db = initializeFirestore(app, {localCache: persistentLocalCache({tabManager: persistentMultipleTabManager()})}); }
 catch { db = initializeFirestore(app, {}); }
@@ -252,6 +273,27 @@ let ME = store.get("punchName") || "";
 let items = [], photoCache = {};
 const showWho = () => $("#who").innerHTML = ME ? `Walking as <b>${esc(ME)}</b>` : "";
 
+onAuthStateChanged(auth, u => {
+  MGR = !!(u && u.emailVerified && (u.email || "").toLowerCase() === OWNER);
+  $("#mgrBtn").textContent = MGR ? "Manager: sign out" : "Manager sign-in";
+  $("#mgrBar").hidden = !MGR; render();
+});
+$("#mgrBtn").onclick = () => MGR ? signOut(auth) : ($("#mgrEmail").value = OWNER, $("#mgrSheet").classList.add("on"));
+$("#mgrClose").onclick = () => $("#mgrSheet").classList.remove("on");
+$("#mgrGo").onclick = async () => {
+  try { await signInWithEmailAndPassword(auth, $("#mgrEmail").value.trim(), $("#mgrPass").value); $("#mgrSheet").classList.remove("on"); $("#mgrPass").value = ""; toast("Signed in as manager"); }
+  catch (e) { toast("Sign-in failed: " + (e.code || e.message), 5000); }
+};
+const MGRF = ["appr", "apprBy", "apprAt", "pc", "pcAt"];
+function keepMgr(d, it) { for (const f of MGRF) if (it && f in it) d[f] = it[f]; return d; }
+$("#apprAll").onclick = async () => {
+  const list = filtered().filter(it => !it.appr && it.status !== "Done");
+  if (!list.length) return toast("Nothing here to approve");
+  if (!confirm(`Approve ${list.length} item(s) for Procore?`)) return;
+  const now = new Date().toISOString();
+  await Promise.all(list.map(it => { const {id, _pending, ...d} = it; return setDoc(doc(db, "punch", id), {...d, appr: true, apprBy: ME || "Clint", apprAt: now}); }))
+    .then(() => toast(`Approved ${list.length}`)).catch(e => toast("Didn't save: " + (e.code || e.message), 6000));
+};
 function askName() { $("#nameIn").value = ME; $("#nameSheet").classList.add("on"); setTimeout(() => $("#nameIn").focus(), 50); }
 $("#nameSave").onclick = () => {
   const v = $("#nameIn").value.trim(); if (!v) return toast("Type your name first");
@@ -278,7 +320,8 @@ function sorted(arr) {
 function numbering() { const m = {}; items.slice().sort((a, b) => (a.at || "").localeCompare(b.at || "")).forEach((it, i) => m[it.id] = i + 1); return m; }
 function filtered() {
   const w = $("#fWho").value, a = $("#fArea").value, s = $("#fStatus").value;
-  return sorted(items.filter(it => (!w || it.by === ME) && (!a || it.area === a) && (!s || it.status === s)));
+  const st = it => s === "_appr" ? it.appr && !it.pc : s === "_pc" ? !!it.pc : s === "_unappr" ? !it.appr && it.status !== "Done" : !s || it.status === s;
+  return sorted(items.filter(it => (!w || it.by === ME) && (!a || it.area === a) && st(it)));
 }
 const fmtT = iso => { if (!iso) return ""; const d = new Date(iso); return d.toLocaleDateString([], {month: "short", day: "numeric"}) + " " + d.toLocaleTimeString([], {hour: "numeric", minute: "2-digit"}); };
 
@@ -291,12 +334,13 @@ function render() {
   $("#sHigh").textContent = items.filter(i => i.status !== "Done" && i.pri === "High").length;
   $("#sDone").textContent = items.filter(i => i.status === "Done").length;
   const nums = numbering(), list = filtered();
+  if (MGR) $("#mgrCount").textContent = `${items.filter(i => !i.appr && i.status !== "Done").length} waiting · ${items.filter(i => i.appr && !i.pc).length} approved, not in Procore · ${items.filter(i => i.pc).length} in Procore`;
   $("#list").innerHTML = list.length ? list.map(it => `
     <div class="card ${it.status === "Done" ? "done" : ""}" data-id="${it.id}">
       ${it.photos ? `<img class="thumb" data-thumb="${it.id}" alt="">` : `<div class="nothumb">No photo</div>`}
       <div class="body">
         <div class="top"><span class="num">#${nums[it.id]}</span><span class="area">${esc(it.area || "No area")}</span>
-          <span class="pill p-${it.status === "Done" ? "Done" : esc(it.pri || "Medium")}">${it.status === "Done" ? "Done" : esc(it.pri || "Medium")}</span></div>
+          <span class="pill p-${it.status === "Done" ? "Done" : esc(it.pri || "Medium")}">${it.status === "Done" ? "Done" : esc(it.pri || "Medium")}</span>${it.pc ? `<span class="pill pc">Procore #${esc(it.pc)}</span>` : it.appr ? `<span class="pill appr">Approved</span>` : ""}</div>
         <div class="desc">${esc(it.desc)}</div>
         <div class="meta">${esc(it.by)} · ${fmtT(it.at)}${it.trade ? " · " + esc(it.trade) : ""}${it.photos > 1 ? ` · ${it.photos} photos` : ""}${it._pending ? " · ⏳" : ""}</div>
       </div>
@@ -345,7 +389,8 @@ async function shrink(file) {
 }
 
 // add / edit sheet
-let edit = null, shots = [], origShots = 0, pri = "Medium", status = "Open", pin = null;
+let edit = null, shots = [], origShots = 0, pri = "Medium", status = "Open", pin = null, appr = false;
+$("#apSeg").onclick = e => { const b = e.target.closest("button"); if (b) { appr = b.dataset.v === "yes"; setSeg("#apSeg", b.dataset.v); } };
 function drawPick() { $("#pickMap").innerHTML = BZ.svg({pin}); }
 function showRooms(groups, base, cur) {
   const box = $("#roomPick");
@@ -391,7 +436,10 @@ async function openItem(it) {
   $("#tradeIn").value = it ? it.trade || "" : "";
   pri = it ? it.pri || "Medium" : "Medium"; setSeg("#priSeg", pri);
   status = it ? it.status || "Open" : "Open"; setSeg("#stSeg", status);
-  $("#statusRow").hidden = !it; $("#delRow").hidden = !it;
+  $("#statusRow").hidden = !it; $("#delRow").hidden = !it || (!!it.pc && !MGR);
+  appr = !!(it && it.appr); setSeg("#apSeg", appr ? "yes" : "no");
+  $("#apprRow").hidden = !(MGR && it);
+  $("#pcNote").textContent = it && it.pc ? `In Procore as item #${it.pc}` : it && it.appr ? `Approved by ${it.apprBy || "manager"} ${fmtT(it.apprAt)}` : "";
   shots = []; origShots = 0; drawShots();
   $("#itemSheet").classList.add("on");
   if (it && it.photos) { shots = [...await loadPhotos(it.id)]; origShots = shots.length; drawShots(); }
@@ -409,6 +457,8 @@ $("#itemSave").onclick = async () => {
   const d = {k: K, list: LIST, area, desc, pri, trade: $("#tradeIn").value, status, photos: shots.length,
     by: edit ? edit.by : ME, at: edit ? edit.at : now};
   if (pin) { d.mx = pin.x; d.my = pin.y; }
+  keepMgr(d, edit);
+  if (MGR && edit && appr !== !!edit.appr) { if (appr) { d.appr = true; d.apprBy = ME || "Clint"; d.apprAt = now; } else { delete d.appr; delete d.apprBy; delete d.apprAt; } }
   if (edit) { d.upd = now; d.updBy = ME; if (status === "Done" && edit.status !== "Done") { d.doneBy = ME; d.doneAt = now; } else if (edit.doneBy && status === "Done") { d.doneBy = edit.doneBy; d.doneAt = edit.doneAt; } }
   store.set("punchLastArea", area);
   $("#itemSheet").classList.remove("on");
