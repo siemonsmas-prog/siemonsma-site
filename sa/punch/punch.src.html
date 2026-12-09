@@ -64,6 +64,17 @@ label{display:block;font-size:13px;font-weight:700;color:#334155;margin:12px 0 5
 .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#0f172a;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:20;display:none;max-width:90%}
 .note{font-size:13px;color:var(--mut);margin-top:6px}
 .big img{width:100%;border-radius:10px;margin-bottom:8px}
+.tabs{display:flex;background:#e2e8f0;border-radius:12px;padding:4px;margin-bottom:10px}
+.tabs button{flex:1;background:none;color:#475569;padding:9px}
+.tabs button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.mapbox{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.mapbox.zoom{overflow:auto;max-height:70vh}
+.mapbox.zoom svg{width:220%!important}
+.maptools{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--mut);margin:6px 2px 0}
+.rooms{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.rooms b{width:100%;font-size:12px;color:#334155;margin-top:4px}
+.rooms button{background:#f1f5f9;color:var(--ink);font-weight:500;font-size:14px;padding:8px 10px}
+.rooms button.on{background:#0369a1;color:#fff}
 .linkbtn{background:none;color:#93c5fd;padding:0;font-weight:600;font-size:13px}
 </style>
 </head><body>
@@ -83,10 +94,13 @@ label{display:block;font-size:13px;font-weight:700;color:#334155;margin:12px 0 5
     <select id="fArea"><option value="">All areas</option></select>
     <select id="fStatus"><option value="Open">Open items</option><option value="">Open + done</option><option value="Done">Done only</option></select>
   </div>
+  <div class="tabs"><button class="on" data-tab="list">List</button><button data-tab="map">Map</button></div>
   <div class="bar">
     <button class="btn" id="pdfBtn" style="flex:1">📄 Make PDF of this list</button>
   </div>
   <div id="list"></div>
+  <div id="mapView" hidden><div class="mapbox" id="mainMap"></div>
+    <div class="maptools"><span id="mapNote"></span><button class="linkbtn" style="color:#2563eb" id="zoomMain">Zoom in</button></div></div>
 </div>
 
 <div class="wrap" id="locked" hidden>
@@ -111,8 +125,12 @@ label{display:block;font-size:13px;font-weight:700;color:#334155;margin:12px 0 5
   <div class="photos" id="phGrid"></div>
   <input type="file" id="camIn" accept="image/*" capture="environment" hidden>
   <input type="file" id="libIn" accept="image/*" multiple hidden>
+  <label>Where is it? Tap the map</label>
+  <div class="mapbox" id="pickMap"></div>
+  <div class="maptools"><span>Tap again to move the pin</span><button class="linkbtn" style="color:#2563eb" id="zoomPick">Zoom in</button></div>
+  <div class="rooms" id="roomPick" hidden></div>
   <label for="areaIn">Area / location</label>
-  <input id="areaIn" list="areaList" placeholder="e.g. Production floor, NE corner">
+  <input id="areaIn" list="areaList" placeholder="Filled in from the map – add detail if needed">
   <datalist id="areaList"></datalist>
   <label for="descIn">What's the concern?</label>
   <textarea id="descIn" placeholder="Describe the problem and what needs to be done"></textarea>
@@ -153,6 +171,82 @@ let db;
 try { db = initializeFirestore(app, {localCache: persistentLocalCache({tabManager: persistentMultipleTabManager()})}); }
 catch { db = initializeFirestore(app, {}); }
 if (window.APP_CONFIG.useEmulators && ["localhost", "127.0.0.1"].includes(location.hostname)) connectFirestoreEmulator(db, "127.0.0.1", 8080);
+
+// ---- Building Z 2D map (feet; north up). Shell, doors, office and areas come from the Building Z 3D tour model. ----
+const BZ = (() => {
+  const nX = [7.92,36.26,43.17,71.5,80.75,109.08,116.03,144.37,255.67,284,290.88,319.21,328.42,356.75,363.75,392.08];
+  const sX = [7.92,36.26,43.17,71.5,80.75,109.08,116.03,144.37,255.5,283.83,290.96,319.29,328.42,356.75,363.83,392.17];
+  const nN = ["P11","P10","P09","P08","P05","P04","P03","P02"], sN = ["P14","P15","P16","P17","P21","P22","P23","P24"];
+  const doorsN = nN.map((n, i) => ({n, x0: nX[2 * i], x1: nX[2 * i + 1], side: "N"}));
+  const doorsS = sN.map((n, i) => ({n, x0: sX[2 * i], x1: sX[2 * i + 1], side: "S"}))
+    .concat([{n: "P19", x0: 165.89, x1: 174.89, side: "S", dock: 1}, {n: "P20", x0: 178.39, x1: 196.39, side: "S"}]);
+  const lines = [21.98, 57.32, 94.9, 130.15, 269.82, 305.07, 342.65, 377.98];
+  const cols = [37.47, 74.72, 111.14, 155.47, 198.14, 241.47, 288.8, 325.22, 362.47];
+  const zones = [ // name, x0, x1, y0, y1 (checked first to last)
+    ["Battery charging bay", 154.4, 174.6, 25.6, 47], ["Wire cage", 236.3, 248.5, 6.2, 18.4],
+    ["Prefab area (wire & conduit lines)", 150, 236.3, 0, 25.6], ["Order counter / vending", 196.4, 251.7, 28, 47],
+    ["Material aisle", 174.6, 196.4, 25.6, 47], ["Dock & 18′ door", 158.6, 196.4, 185, 200],
+    ["Racking / receiving", 153.6, 251.8, 130, 200]];
+  const office = {x0: 160.8, x1: 241.4, y0: -68, y1: 0}, annex = {x0: 210.7, x1: 250.7, y0: 210.2, y1: 237}, mech = {x0: 197.8, x1: 250.7, y0: 200.4, y1: 210.2};
+  const V = {x: -45, y: -110, w: 490, h: 395};
+  const rooms = {
+    "Office – 1st floor": ["100 Vestibule","101 Stair One","102 Conference","103 Office","104 Office","105 Office","106 Open Office","107 Men's","108 Women's","109 Fire Pump Room","110 Break Room","116 Elev. Equip"],
+    "Office – 2nd floor": ["200 Training Room","201 Stair One","202 Ex. Office","203 Ex. Office","204 Ex. Office","205 Office","206 Office","207 Mech/Janitor","208 I.T.","209 Men's","210 Women's","211 Office","212 Office","213 Open Office","214 Open Office","215 Office","216 Office","217 Open Office","218 Conference","219 Stair Two","220 Storage"],
+    "South annex": ["112 Break Room","113 Women's","114 Men's","115 Janitor"]};
+  const inR = (r, x, y) => x >= r.x0 && x <= r.x1 && y >= r.y0 && y <= r.y1;
+  function place(x, y) {
+    if (inR(office, x, y)) return {pick: ["Office – 1st floor", "Office – 2nd floor"], name: "Office (2 story)"};
+    if (inR(annex, x, y)) return {pick: ["South annex"], name: "South annex"};
+    if (inR(mech, x, y)) return {name: "South annex – mechanical block (make-up air units)"};
+    if (x < 0 || x > 400 || y < 0 || y > 200) {
+      const side = y < 0 ? (y < -75 ? "north parking lot" : "north side") : y > 200 ? "south side / dock apron" : x < 0 ? "west side" : "east side";
+      return {name: "Exterior – " + side};
+    }
+    const z = zones.find(z => x >= z[1] && x <= z[2] && y >= z[3] && y <= z[4]);
+    const near = list => list.find(d => x >= d.x0 - 4 && x <= d.x1 + 4);
+    const door = y < 30 ? near(doorsN) : y > 170 ? near(doorsS) : null;
+    let name;
+    if (z) name = z[0];
+    else if (x > 148.3 && x < 251.7) name = "Center bay – " + (y < 100 ? "north" : "south");
+    else {
+      const i = lines.reduce((b, c, k) => Math.abs(c - x) < Math.abs(lines[b] - x) ? k : b, 0);
+      name = `${i < 4 ? "West" : "East"} production – line at ${doorsN[i].n}/${doorsS[i].n}, ${y < 100 ? "north" : "south"} half`;
+    }
+    if (door && !z) name = `${x < 200 ? "West" : "East"} production – ${door.side === "N" ? "north" : "south"} wall at door ${door.n}`;
+    else if (door && !/Dock/.test(z[0])) name += ` · at door ${door.n}`;
+    return {name};
+  }
+  function svg({pins = [], pin = null, w = "100%", fs = 1}) {
+    const t = (x, y, s, size = 7, a = "middle", fill = "#475569", wt = 600) => `<text x="${x}" y="${y}" font-size="${size * fs}" text-anchor="${a}" fill="${fill}" font-weight="${wt}" font-family="Helvetica,Arial,sans-serif">${s}</text>`;
+    const r = (o, fill, st = "#94a3b8", sw = 1) => `<rect x="${o.x0}" y="${o.y0}" width="${o.x1 - o.x0}" height="${o.y1 - o.y0}" fill="${fill}" stroke="${st}" stroke-width="${sw}"/>`;
+    let g = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${V.x} ${V.y} ${V.w} ${V.h}" width="${w}" style="display:block;touch-action:manipulation">`;
+    g += `<rect x="${V.x}" y="${V.y}" width="${V.w}" height="${V.h}" fill="#eef2e6"/>`;
+    g += r({x0: -1, x1: 401, y0: -110, y1: -76}, "#d6dbe1", "none") + t(200, -90, "NORTH PARKING LOT", 8, "middle", "#64748b");
+    g += r({x0: 153, x1: 249, y0: -76, y1: -68}, "#d6dbe1", "none");
+    g += r({x0: 0, x1: 400, y0: 0, y1: 200}, "#ffffff", "#334155", 2.5);
+    g += r({x0: 148.3, x1: 251.7, y0: 0, y1: 200}, "#f8fafc", "#cbd5e1", .6);
+    for (const z of zones) g += r({x0: z[1], x1: z[2], y0: z[3], y1: z[4]}, "#eef2ff", "#a5b4fc", .6);
+    g += `<line x1="0" y1="100" x2="400" y2="100" stroke="#cbd5e1" stroke-dasharray="4 4"/>`;
+    for (const c of cols) g += `<rect x="${c - 1.3}" y="${98.7}" width="2.6" height="2.6" fill="#64748b"/>`;
+    for (const x of lines) g += `<line x1="${x}" y1="6" x2="${x}" y2="194" stroke="#e2e8f0" stroke-width="1"/>`;
+    for (const d of doorsN) g += `<rect x="${d.x0}" y="-2.5" width="${d.x1 - d.x0}" height="5" fill="#f59e0b"/>` + t((d.x0 + d.x1) / 2, 12, d.n, 6.5, "middle", "#b45309", 700);
+    for (const d of doorsS) g += `<rect x="${d.x0}" y="197.5" width="${d.x1 - d.x0}" height="5" fill="${d.dock ? "#0ea5e9" : "#f59e0b"}"/>` + t((d.x0 + d.x1) / 2, 193, d.n, 6.5, "middle", d.dock ? "#0369a1" : "#b45309", 700);
+    g += r(office, "#e0f2fe", "#0369a1", 1.5) + t(201, -38, "OFFICE", 9, "middle", "#0369a1", 800) + t(201, -27, "2 story · tap for rooms", 6.5, "middle", "#0369a1", 500);
+    g += r(mech, "#e2e8f0", "#64748b", 1) + t(224, 208, "MECH", 5.5, "middle", "#475569");
+    g += r(annex, "#e0f2fe", "#0369a1", 1.2) + t(230.7, 226, "ANNEX", 7, "middle", "#0369a1", 800);
+    g += t(74, 60, "WEST PRODUCTION", 11, "middle", "#94a3b8", 800) + t(326, 60, "EAST PRODUCTION", 11, "middle", "#94a3b8", 800) + t(200, 115, "CENTER BAY", 9, "middle", "#94a3b8", 800);
+    g += t(205, 40, "Battery · crib · vending", 5.5, "middle", "#6366f1", 500) + t(205, 18, "Prefab · wire cage", 5.5, "middle", "#6366f1", 500) + t(205, 165, "Racking / receiving", 6, "middle", "#6366f1", 500);
+    g += t(200, 262, "SOUTH SIDE · DOCK APRON", 8, "middle", "#64748b") + t(-22, 100, "WEST", 7, "middle", "#64748b") + t(422, 100, "EAST", 7, "middle", "#64748b");
+    g += `<g transform="translate(420,-95)"><path d="M0 -10 L5 4 L0 1 L-5 4Z" fill="#334155"/>${t(0, 13, "N", 8, "middle", "#334155", 800)}</g>`;
+    g += t(-40, 278, "Building Z · 400 × 200 ft · ■ column · orange = overhead door · blue = dock", 6, "start", "#64748b", 500);
+    const col = {High: "#dc2626", Medium: "#d97706", Low: "#2563eb", Done: "#16a34a"};
+    for (const p of pins) g += `<g data-pin="${p.id || ""}" style="cursor:pointer"><circle cx="${p.x}" cy="${p.y}" r="${7 * fs}" fill="${col[p.c] || "#d97706"}" stroke="#fff" stroke-width="1.5"/>${t(p.x, p.y + 2.6 * fs, p.label ?? "", p.label > 99 ? 5.5 : 7, "middle", "#fff", 800)}</g>`;
+    if (pin) g += `<g><circle cx="${pin.x}" cy="${pin.y}" r="9" fill="#dc2626" fill-opacity=".25"/><circle cx="${pin.x}" cy="${pin.y}" r="4" fill="#dc2626" stroke="#fff" stroke-width="1.5"/></g>`;
+    return g + "</svg>";
+  }
+  function toXY(svgEl, ev) { const p = svgEl.createSVGPoint(); p.x = ev.clientX; p.y = ev.clientY; const q = p.matrixTransform(svgEl.getScreenCTM().inverse()); return {x: Math.round(q.x * 10) / 10, y: Math.round(q.y * 10) / 10}; }
+  return {svg, place, toXY, rooms, V};
+})();
 
 let ME = store.get("punchName") || "";
 let items = [], photoCache = {};
@@ -207,8 +301,23 @@ function render() {
         <div class="meta">${esc(it.by)} · ${fmtT(it.at)}${it.trade ? " · " + esc(it.trade) : ""}${it.photos > 1 ? ` · ${it.photos} photos` : ""}${it._pending ? " · ⏳" : ""}</div>
       </div>
     </div>`).join("") : `<div class="empty">${items.length ? "Nothing matches these filters." : "No items yet. Tap <b>＋ Add item</b> to start the walk."}</div>`;
+  drawMainMap(list, nums);
   list.forEach(it => { if (it.photos) loadPhotos(it.id).then(ps => { const el = document.querySelector(`[data-thumb="${it.id}"]`); if (el && ps[0]) el.src = ps[0]; }); });
 }
+function drawMainMap(list, nums) {
+  const pins = list.filter(it => typeof it.mx === "number").map(it => ({id: it.id, x: it.mx, y: it.my, label: nums[it.id], c: it.status === "Done" ? "Done" : it.pri || "Medium"}));
+  $("#mainMap").innerHTML = BZ.svg({pins, fs: 1.5});
+  const off = list.length - pins.length;
+  $("#mapNote").textContent = `${pins.length} on the map` + (off ? ` · ${off} without a map spot` : "") + " · tap a dot to open";
+}
+$("#mainMap").onclick = e => { const g = e.target.closest("[data-pin]"); if (g) openItem(items.find(i => i.id === g.dataset.pin)); };
+document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("on", x === b));
+  const map = b.dataset.tab === "map"; $("#list").hidden = map; $("#mapView").hidden = !map; store.set("punchTab", b.dataset.tab);
+});
+if (store.get("punchTab") === "map") document.querySelector('.tabs [data-tab="map"]').click();
+const zoomer = (btn, box) => $(btn).onclick = () => { const z = $(box).classList.toggle("zoom"); $(btn).textContent = z ? "Zoom out" : "Zoom in"; };
+zoomer("#zoomMain", "#mainMap"); zoomer("#zoomPick", "#pickMap");
 ["#fWho", "#fArea", "#fStatus"].forEach(s => $(s).onchange = render);
 $("#list").onclick = e => { const c = e.target.closest(".card"); if (c) openItem(items.find(i => i.id === c.dataset.id)); };
 
@@ -236,7 +345,21 @@ async function shrink(file) {
 }
 
 // add / edit sheet
-let edit = null, shots = [], origShots = 0, pri = "Medium", status = "Open";
+let edit = null, shots = [], origShots = 0, pri = "Medium", status = "Open", pin = null;
+function drawPick() { $("#pickMap").innerHTML = BZ.svg({pin}); }
+function showRooms(groups, base, cur) {
+  const box = $("#roomPick");
+  if (!groups) { box.hidden = true; box.innerHTML = ""; return; }
+  box.hidden = false;
+  box.innerHTML = groups.map(gr => `<b>${gr}</b>` + BZ.rooms[gr].map(rm => `<button data-g="${esc(gr)}" data-r="${esc(rm)}" class="${cur === gr + " – " + rm ? "on" : ""}">${esc(rm)}</button>`).join("")).join("");
+}
+$("#pickMap").onclick = e => {
+  const el = e.target.closest("svg"); if (!el) return;
+  pin = BZ.toXY(el, e); drawPick();
+  const pl = BZ.place(pin.x, pin.y);
+  $("#areaIn").value = pl.name; showRooms(pl.pick, pl.name);
+};
+$("#roomPick").onclick = e => { const b = e.target.closest("button"); if (!b) return; $("#areaIn").value = b.dataset.g + " – " + b.dataset.r; showRooms(BZ.place(pin.x, pin.y).pick, "", $("#areaIn").value); };
 const setSeg = (sel, v) => document.querySelectorAll(sel + " button").forEach(b => b.classList.toggle("on", b.dataset.v === v));
 $("#priSeg").onclick = e => { const b = e.target.closest("button"); if (b) { pri = b.dataset.v; setSeg("#priSeg", pri); } };
 $("#stSeg").onclick = e => { const b = e.target.closest("button"); if (b) { status = b.dataset.v; setSeg("#stSeg", status); } };
@@ -261,8 +384,10 @@ async function openItem(it) {
   if (!ME) return askName();
   edit = it || null;
   $("#itemTitle").textContent = it ? `Item #${numbering()[it.id]}` : "New item";
-  $("#areaIn").value = it ? it.area || "" : (store.get("punchLastArea") || "");
+  $("#areaIn").value = it ? it.area || "" : "";
   $("#descIn").value = it ? it.desc || "" : "";
+  pin = it && typeof it.mx === "number" ? {x: it.mx, y: it.my} : null; drawPick(); showRooms(null);
+  if (pin) { const pl = BZ.place(pin.x, pin.y); if (pl.pick) showRooms(pl.pick, "", it.area); }
   $("#tradeIn").value = it ? it.trade || "" : "";
   pri = it ? it.pri || "Medium" : "Medium"; setSeg("#priSeg", pri);
   status = it ? it.status || "Open" : "Open"; setSeg("#stSeg", status);
@@ -278,10 +403,12 @@ const rid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 
 $("#itemSave").onclick = async () => {
   const area = $("#areaIn").value.trim().slice(0, 120), desc = $("#descIn").value.trim().slice(0, 3000);
   if (!desc) return toast("Describe the concern first");
+  if (!pin && !area) return toast("Tap the map (or type an area) first");
   const now = new Date().toISOString();
   const id = edit ? edit.id : rid();
   const d = {k: K, list: LIST, area, desc, pri, trade: $("#tradeIn").value, status, photos: shots.length,
     by: edit ? edit.by : ME, at: edit ? edit.at : now};
+  if (pin) { d.mx = pin.x; d.my = pin.y; }
   if (edit) { d.upd = now; d.updBy = ME; if (status === "Done" && edit.status !== "Done") { d.doneBy = ME; d.doneAt = now; } else if (edit.doneBy && status === "Done") { d.doneBy = edit.doneBy; d.doneAt = edit.doneAt; } }
   store.set("punchLastArea", area);
   $("#itemSheet").classList.remove("on");
@@ -339,6 +466,20 @@ $("#pdfBtn").onclick = async () => {
       } else { pdf.setFontSize(10); pdf.text("Building Z Punch List — " + today, M, 22); y = 54; }
     };
     head(true);
+    const pinned = list.filter(it => typeof it.mx === "number");
+    if (pinned.length) {
+      btn.textContent = "Drawing map…";
+      const svgTxt = BZ.svg({w: 1960, fs: 1, pins: pinned.map(it => ({x: it.mx, y: it.my, label: nums[it.id], c: it.status === "Done" ? "Done" : it.pri || "Medium"}))}).replace('width="1960"', `width="1960" height="${Math.round(1960 * BZ.V.h / BZ.V.w)}"`);
+      const im = new Image(); im.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svgTxt); await im.decode();
+      const cv = document.createElement("canvas"); cv.width = im.naturalWidth || 1960; cv.height = im.naturalHeight || Math.round(1960 * BZ.V.h / BZ.V.w);
+      cv.getContext("2d").drawImage(im, 0, 0, cv.width, cv.height);
+      const mh = CW * BZ.V.h / BZ.V.w;
+      if (y + mh + 20 > H - 40) { pdf.addPage(); head(false); }
+      pdf.addImage(cv.toDataURL("image/jpeg", .9), "JPEG", M, y, CW, mh, undefined, "FAST"); y += mh + 6;
+      pdf.setFontSize(8); pdf.setTextColor(100, 116, 139);
+      pdf.text("Numbers on the map match the item numbers below. Red = high, amber = medium, blue = low, green = done.", M, y + 6); y += 22;
+      pdf.addPage(); head(false);
+    }
     let lastArea = null;
     for (const it of list) {
       btn.textContent = `Building PDF… ${list.indexOf(it) + 1}/${list.length}`;

@@ -151,13 +151,14 @@ service cloud.firestore {
     // Photos are shrunk JPEGs stored as records in punchPhotos (no file storage needed).
     function punchCode() { return 'bzr9tox7j16j'; }
     function validPunch(d) {
-      return d.keys().hasOnly(['k','list','area','desc','pri','trade','by','at','status','photos','upd','updBy','doneBy','doneAt'])
+      return d.keys().hasOnly(['k','list','area','desc','pri','trade','by','at','status','photos','upd','updBy','doneBy','doneAt','mx','my'])
         && d.keys().hasAll(['k','list','desc','by','at','status']) && d.k == punchCode()
         && d.desc is string && d.desc.size() > 0 && text(d,'desc',3000) && text(d,'area',120) && text(d,'list',120)
         && d.by is string && d.by.size() > 0 && text(d,'by',60) && text(d,'at',40) && d.status in ['Open','Done']
         && (!('pri' in d) || d.pri in ['High','Medium','Low']) && text(d,'trade',60)
         && (!('photos' in d) || (d.photos is int && d.photos >= 0 && d.photos <= 6))
-        && text(d,'upd',40) && text(d,'updBy',60) && text(d,'doneBy',60) && text(d,'doneAt',40);
+        && text(d,'upd',40) && text(d,'updBy',60) && text(d,'doneBy',60) && text(d,'doneAt',40)
+        && (!('mx' in d) || d.mx is number) && (!('my' in d) || d.my is number);
     }
     match /punch/{id} {
       allow read, delete: if resource.data.k == punchCode();
