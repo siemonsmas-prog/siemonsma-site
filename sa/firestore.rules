@@ -147,6 +147,30 @@ service cloud.firestore {
         && request.resource.data.email == email() && request.resource.data.uid == request.auth.uid
         && text(request.resource.data,'name',100) && text(request.resource.data,'at',40);
     }
+    // Building Z punch list (/punch/): no account; the team code in the link (k) is the key to read or write.
+    // Photos are shrunk JPEGs stored as records in punchPhotos (no file storage needed).
+    function punchCode() { return 'bzr9tox7j16j'; }
+    function validPunch(d) {
+      return d.keys().hasOnly(['k','list','area','desc','pri','trade','by','at','status','photos','upd','updBy','doneBy','doneAt'])
+        && d.keys().hasAll(['k','list','desc','by','at','status']) && d.k == punchCode()
+        && d.desc is string && d.desc.size() > 0 && text(d,'desc',3000) && text(d,'area',120) && text(d,'list',120)
+        && d.by is string && d.by.size() > 0 && text(d,'by',60) && text(d,'at',40) && d.status in ['Open','Done']
+        && (!('pri' in d) || d.pri in ['High','Medium','Low']) && text(d,'trade',60)
+        && (!('photos' in d) || (d.photos is int && d.photos >= 0 && d.photos <= 6))
+        && text(d,'upd',40) && text(d,'updBy',60) && text(d,'doneBy',60) && text(d,'doneAt',40);
+    }
+    match /punch/{id} {
+      allow read, delete: if resource.data.k == punchCode();
+      allow create: if validPunch(request.resource.data);
+      allow update: if resource.data.k == punchCode() && validPunch(request.resource.data);
+    }
+    match /punchPhotos/{id} {
+      allow read, delete: if resource.data.k == punchCode();
+      allow create: if request.resource.data.keys().hasOnly(['k','item','img','i','at']) && request.resource.data.k == punchCode()
+        && request.resource.data.item is string && request.resource.data.item.size() <= 40
+        && request.resource.data.img is string && request.resource.data.img.size() < 900000 && request.resource.data.img.matches('data:image/jpeg;base64,.*')
+        && request.resource.data.i is int && text(request.resource.data,'at',40);
+    }
     // lets someone check whether their own email is on the list
     match /access/{addr} {
       allow get: if signedIn() && addr == email();

@@ -16,3 +16,8 @@
   for = "/building-z/*"
   [headers.values]
     X-Robots-Tag = "noindex, nofollow"
+
+[[headers]]
+  for = "/punch/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"

@@ -1,0 +1,585 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b111b">
+<meta name="robots" content="noindex,nofollow">
+<title>Building Z Punch List</title>
+<link rel="icon" type="image/png" href="../assets/favicon-64.png">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<style>
+:root{--ink:#0f172a;--mut:#64748b;--line:#e2e8f0;--bg:#f1f5f9;--card:#fff;--brand:#0b111b;--acc:#f59e0b;--hi:#dc2626;--med:#d97706;--lo:#2563eb;--ok:#16a34a}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink);background:var(--bg);padding-bottom:110px}
+header{background:var(--brand);color:#fff;padding:calc(env(safe-area-inset-top) + 14px) 16px 14px;position:sticky;top:0;z-index:5}
+header h1{margin:0;font-size:19px;letter-spacing:.2px}
+header .sub{font-size:13px;color:#cbd5e1;margin-top:2px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+header .sub b{color:var(--acc)}
+.wrap{max-width:760px;margin:0 auto;padding:12px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 12px}
+select,input,textarea{font:inherit;color:inherit;border:1px solid #cbd5e1;border-radius:10px;padding:11px 12px;background:#fff;width:100%}
+textarea{min-height:110px;resize:vertical}
+.bar select{flex:1;min-width:130px;padding:9px 10px}
+button{font:inherit;border:0;border-radius:10px;padding:11px 14px;cursor:pointer;font-weight:600}
+.btn{background:var(--brand);color:#fff}
+.btn2{background:#e2e8f0;color:var(--ink)}
+.btn-danger{background:#fee2e2;color:#991b1b}
+.stats{display:flex;gap:8px;margin-bottom:10px}
+.stat{flex:1;background:var(--card);border-radius:12px;padding:10px;text-align:center;border:1px solid var(--line)}
+.stat b{display:block;font-size:22px}
+.stat span{font-size:12px;color:var(--mut)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px;display:flex;gap:12px}
+.card.done{opacity:.6}
+.card .thumb{width:84px;height:84px;border-radius:10px;object-fit:cover;background:#e2e8f0;flex:none}
+.card .nothumb{width:84px;height:84px;border-radius:10px;background:#e2e8f0;flex:none;display:grid;place-items:center;color:#94a3b8;font-size:12px}
+.card .body{flex:1;min-width:0}
+.card .top{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--mut)}
+.card .area{font-weight:700;color:var(--ink);font-size:15px}
+.card .desc{margin:4px 0;white-space:pre-wrap;word-wrap:break-word}
+.card .meta{font-size:12px;color:var(--mut)}
+.pill{font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;color:#fff;text-transform:uppercase;letter-spacing:.3px}
+.p-High{background:var(--hi)}.p-Medium{background:var(--med)}.p-Low{background:var(--lo)}.p-Done{background:var(--ok)}
+.num{font-weight:800;color:var(--ink)}
+.fab{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 16px);background:var(--acc);color:#111;font-size:18px;padding:16px 26px;border-radius:99px;box-shadow:0 8px 24px rgba(0,0,0,.25);z-index:6}
+.sheet{position:fixed;inset:0;background:rgba(15,23,42,.55);display:none;z-index:10;overflow:auto}
+.sheet.on{display:block}
+.panel{background:#fff;max-width:640px;margin:0 auto;min-height:100%;padding:calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 20px)}
+@media(min-width:700px){.panel{margin:30px auto;min-height:0;border-radius:16px}}
+.panel h2{margin:0 0 12px;font-size:20px;display:flex;justify-content:space-between;align-items:center}
+.panel h2 button{background:none;font-size:26px;padding:0 6px;color:var(--mut)}
+label{display:block;font-size:13px;font-weight:700;color:#334155;margin:12px 0 5px}
+.seg{display:flex;gap:6px}
+.seg button{flex:1;background:#f1f5f9;color:var(--ink);border:2px solid transparent}
+.seg button.on[data-v=High]{background:#fee2e2;border-color:var(--hi)}
+.seg button.on[data-v=Medium]{background:#fef3c7;border-color:var(--med)}
+.seg button.on[data-v=Low]{background:#dbeafe;border-color:var(--lo)}
+.photos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.photos .ph{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;background:#e2e8f0}
+.photos .ph img{width:100%;height:100%;object-fit:cover}
+.photos .ph button{position:absolute;top:4px;right:4px;background:rgba(0,0,0,.6);color:#fff;padding:2px 8px;border-radius:99px}
+.addph{aspect-ratio:1;border:2px dashed #94a3b8;border-radius:10px;display:grid;place-items:center;text-align:center;color:#475569;font-weight:700;font-size:14px;cursor:pointer;background:#f8fafc}
+.row{display:flex;gap:8px;margin-top:18px}
+.row button{flex:1}
+.empty{text-align:center;color:var(--mut);padding:40px 10px}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#0f172a;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:20;display:none;max-width:90%}
+.note{font-size:13px;color:var(--mut);margin-top:6px}
+.big img{width:100%;border-radius:10px;margin-bottom:8px}
+.linkbtn{background:none;color:#93c5fd;padding:0;font-weight:600;font-size:13px}
+</style>
+</head><body>
+<header>
+  <h1>Building Z Punch List</h1>
+  <div class="sub"><span id="who"></span><span id="sync"></span><button class="linkbtn" id="meBtn">Change name</button></div>
+</header>
+
+<div class="wrap" id="main" hidden>
+  <div class="stats">
+    <div class="stat"><b id="sOpen">0</b><span>Open</span></div>
+    <div class="stat"><b id="sHigh" style="color:var(--hi)">0</b><span>High</span></div>
+    <div class="stat"><b id="sDone" style="color:var(--ok)">0</b><span>Done</span></div>
+  </div>
+  <div class="bar">
+    <select id="fWho"><option value="">Everyone</option><option value="me">Just mine</option></select>
+    <select id="fArea"><option value="">All areas</option></select>
+    <select id="fStatus"><option value="Open">Open items</option><option value="">Open + done</option><option value="Done">Done only</option></select>
+  </div>
+  <div class="bar">
+    <button class="btn" id="pdfBtn" style="flex:1">📄 Make PDF of this list</button>
+  </div>
+  <div id="list"></div>
+</div>
+
+<div class="wrap" id="locked" hidden>
+  <div class="empty"><h2>Need the team link</h2><p>Open this page from the link Clint sent you. It has the team code built in.</p></div>
+</div>
+
+<button class="fab" id="addBtn" hidden>＋ Add item</button>
+
+<!-- name -->
+<div class="sheet" id="nameSheet"><div class="panel">
+  <h2>Who's walking?</h2>
+  <p class="note">Your name goes on every item you add, so the list shows who found what.</p>
+  <label for="nameIn">Your name</label>
+  <input id="nameIn" autocomplete="name" placeholder="First and last name">
+  <div class="row"><button class="btn" id="nameSave">Start</button></div>
+</div></div>
+
+<!-- add / edit -->
+<div class="sheet" id="itemSheet"><div class="panel">
+  <h2><span id="itemTitle">New item</span><button id="itemClose" aria-label="Close">×</button></h2>
+  <label>Photos</label>
+  <div class="photos" id="phGrid"></div>
+  <input type="file" id="camIn" accept="image/*" capture="environment" hidden>
+  <input type="file" id="libIn" accept="image/*" multiple hidden>
+  <label for="areaIn">Area / location</label>
+  <input id="areaIn" list="areaList" placeholder="e.g. Production floor, NE corner">
+  <datalist id="areaList"></datalist>
+  <label for="descIn">What's the concern?</label>
+  <textarea id="descIn" placeholder="Describe the problem and what needs to be done"></textarea>
+  <label>Priority</label>
+  <div class="seg" id="priSeg"><button data-v="High">High</button><button data-v="Medium">Medium</button><button data-v="Low">Low</button></div>
+  <label for="tradeIn">Trade (optional)</label>
+  <select id="tradeIn"><option value="">—</option><option>General / Carpentry</option><option>Electrical</option><option>Plumbing</option><option>HVAC</option><option>Fire / Life safety</option><option>Doors / Hardware</option><option>Overhead doors</option><option>Paint / Finishes</option><option>Flooring / Concrete</option><option>Roof / Envelope</option><option>Site / Exterior</option><option>Low voltage / Access control</option><option>Cleaning</option><option>Other</option></select>
+  <div id="statusRow" hidden>
+    <label>Status</label>
+    <div class="seg" id="stSeg"><button data-v="Open">Open</button><button data-v="Done">Done</button></div>
+  </div>
+  <div class="row"><button class="btn" id="itemSave">Save item</button></div>
+  <div class="row" id="delRow" hidden><button class="btn-danger" id="itemDel">Delete item</button></div>
+</div></div>
+
+<div class="toast" id="toast"></div>
+
+<script src="../tracker/config.js"></script>
+<script type="module">
+import {initializeApp,initializeFirestore,persistentLocalCache,persistentMultipleTabManager,connectFirestoreEmulator,collection,doc,query,where,onSnapshot,setDoc,deleteDoc,getDocs}
+  from "../tracker/vendor/firebase.js";
+
+const LIST = "Building Z";
+const AREAS = ["Production floor","Office – 1st floor","Office – 2nd floor","Break room","Restrooms","Conference room","Mechanical room","Electrical room","Shipping / Receiving docks","Overhead doors","Stairwell","Exterior – North","Exterior – South","Exterior – East","Exterior – West","Parking lot","Roof"];
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const toast = (m, ms = 2600) => { const t = $("#toast"); t.textContent = m; t.style.display = "block"; clearTimeout(t._h); t._h = setTimeout(() => t.style.display = "none", ms); };
+const store = { get: k => { try { return localStorage.getItem(k) } catch { return null } }, set: (k, v) => { try { localStorage.setItem(k, v) } catch {} } };
+
+// team code: comes in the link (?k=...), then remembered on this phone
+const urlK = new URLSearchParams(location.search).get("k");
+if (urlK) store.set("punchK", urlK.trim());
+const K = urlK || store.get("punchK");
+if (!K) { $("#locked").hidden = false; throw new Error("no team code"); }
+
+const app = initializeApp(window.APP_CONFIG.firebase, "punch");
+let db;
+try { db = initializeFirestore(app, {localCache: persistentLocalCache({tabManager: persistentMultipleTabManager()})}); }
+catch { db = initializeFirestore(app, {}); }
+if (window.APP_CONFIG.useEmulators && ["localhost", "127.0.0.1"].includes(location.hostname)) connectFirestoreEmulator(db, "127.0.0.1", 8080);
+
+let ME = store.get("punchName") || "";
+let items = [], photoCache = {};
+const showWho = () => $("#who").innerHTML = ME ? `Walking as <b>${esc(ME)}</b>` : "";
+
+function askName() { $("#nameIn").value = ME; $("#nameSheet").classList.add("on"); setTimeout(() => $("#nameIn").focus(), 50); }
+$("#nameSave").onclick = () => {
+  const v = $("#nameIn").value.trim(); if (!v) return toast("Type your name first");
+  ME = v.slice(0, 60); store.set("punchName", ME); $("#nameSheet").classList.remove("on"); showWho(); render();
+};
+$("#meBtn").onclick = askName;
+
+$("#main").hidden = false; $("#addBtn").hidden = false; showWho();
+if (!ME) askName();
+
+// live list
+const qItems = query(collection(db, "punch"), where("k", "==", K), where("list", "==", LIST));
+onSnapshot(qItems, {includeMetadataChanges: true}, snap => {
+  items = snap.docs.map(d => ({id: d.id, ...d.data(), _pending: d.metadata.hasPendingWrites}));
+  const pend = snap.metadata.hasPendingWrites, cache = snap.metadata.fromCache;
+  $("#sync").textContent = pend ? "· ⏳ saving…" : cache ? "· offline – will sync" : "· ✓ synced";
+  render();
+}, err => { console.error(err); toast("Can't reach the list: " + (err.code || err.message), 6000); $("#sync").textContent = "· ⚠ not connected"; });
+
+function sorted(arr) {
+  const rank = {High: 0, Medium: 1, Low: 2};
+  return arr.slice().sort((a, b) => (a.status === "Done") - (b.status === "Done") || (a.area || "").localeCompare(b.area || "") || (rank[a.pri] ?? 1) - (rank[b.pri] ?? 1) || (a.at || "").localeCompare(b.at || ""));
+}
+function numbering() { const m = {}; items.slice().sort((a, b) => (a.at || "").localeCompare(b.at || "")).forEach((it, i) => m[it.id] = i + 1); return m; }
+function filtered() {
+  const w = $("#fWho").value, a = $("#fArea").value, s = $("#fStatus").value;
+  return sorted(items.filter(it => (!w || it.by === ME) && (!a || it.area === a) && (!s || it.status === s)));
+}
+const fmtT = iso => { if (!iso) return ""; const d = new Date(iso); return d.toLocaleDateString([], {month: "short", day: "numeric"}) + " " + d.toLocaleTimeString([], {hour: "numeric", minute: "2-digit"}); };
+
+function render() {
+  const areas = [...new Set(items.map(i => i.area).filter(Boolean))].sort();
+  const fa = $("#fArea"), cur = fa.value;
+  fa.innerHTML = '<option value="">All areas</option>' + areas.map(a => `<option ${a === cur ? "selected" : ""}>${esc(a)}</option>`).join("");
+  $("#areaList").innerHTML = [...new Set([...areas, ...AREAS])].map(a => `<option value="${esc(a)}">`).join("");
+  $("#sOpen").textContent = items.filter(i => i.status !== "Done").length;
+  $("#sHigh").textContent = items.filter(i => i.status !== "Done" && i.pri === "High").length;
+  $("#sDone").textContent = items.filter(i => i.status === "Done").length;
+  const nums = numbering(), list = filtered();
+  $("#list").innerHTML = list.length ? list.map(it => `
+    <div class="card ${it.status === "Done" ? "done" : ""}" data-id="${it.id}">
+      ${it.photos ? `<img class="thumb" data-thumb="${it.id}" alt="">` : `<div class="nothumb">No photo</div>`}
+      <div class="body">
+        <div class="top"><span class="num">#${nums[it.id]}</span><span class="area">${esc(it.area || "No area")}</span>
+          <span class="pill p-${it.status === "Done" ? "Done" : esc(it.pri || "Medium")}">${it.status === "Done" ? "Done" : esc(it.pri || "Medium")}</span></div>
+        <div class="desc">${esc(it.desc)}</div>
+        <div class="meta">${esc(it.by)} · ${fmtT(it.at)}${it.trade ? " · " + esc(it.trade) : ""}${it.photos > 1 ? ` · ${it.photos} photos` : ""}${it._pending ? " · ⏳" : ""}</div>
+      </div>
+    </div>`).join("") : `<div class="empty">${items.length ? "Nothing matches these filters." : "No items yet. Tap <b>＋ Add item</b> to start the walk."}</div>`;
+  list.forEach(it => { if (it.photos) loadPhotos(it.id).then(ps => { const el = document.querySelector(`[data-thumb="${it.id}"]`); if (el && ps[0]) el.src = ps[0]; }); });
+}
+["#fWho", "#fArea", "#fStatus"].forEach(s => $(s).onchange = render);
+$("#list").onclick = e => { const c = e.target.closest(".card"); if (c) openItem(items.find(i => i.id === c.dataset.id)); };
+
+async function loadPhotos(id) {
+  if (photoCache[id]) return photoCache[id];
+  const p = getDocs(query(collection(db, "punchPhotos"), where("k", "==", K), where("item", "==", id)))
+    .then(s => s.docs.map(d => d.data()).sort((a, b) => (a.i ?? 0) - (b.i ?? 0)).map(d => d.img))
+    .catch(e => { delete photoCache[id]; console.error(e); return []; });
+  photoCache[id] = p; return p;
+}
+
+// photo shrink: max 1400px, JPEG; keeps each photo well under Firestore's 1 MB per record
+async function shrink(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image(); img.src = url; await img.decode();
+    for (const [max, q] of [[1400, .72], [1100, .6], [800, .55]]) {
+      const s = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement("canvas"); c.width = Math.round(img.naturalWidth * s); c.height = Math.round(img.naturalHeight * s);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      const d = c.toDataURL("image/jpeg", q); if (d.length < 850000) return d;
+    }
+    throw new Error("photo too large");
+  } finally { URL.revokeObjectURL(url); }
+}
+
+// add / edit sheet
+let edit = null, shots = [], origShots = 0, pri = "Medium", status = "Open";
+const setSeg = (sel, v) => document.querySelectorAll(sel + " button").forEach(b => b.classList.toggle("on", b.dataset.v === v));
+$("#priSeg").onclick = e => { const b = e.target.closest("button"); if (b) { pri = b.dataset.v; setSeg("#priSeg", pri); } };
+$("#stSeg").onclick = e => { const b = e.target.closest("button"); if (b) { status = b.dataset.v; setSeg("#stSeg", status); } };
+function drawShots() {
+  $("#phGrid").innerHTML = shots.map((s, i) => `<div class="ph"><img src="${s}" alt=""><button data-rm="${i}">✕</button></div>`).join("")
+    + (shots.length < 6 ? `<div class="addph" id="camBtn">📷<br>Take photo</div><div class="addph" id="libBtn">🖼<br>From gallery</div>` : "");
+}
+$("#phGrid").onclick = e => {
+  if (e.target.closest("#camBtn")) return $("#camIn").click();
+  if (e.target.closest("#libBtn")) return $("#libIn").click();
+  const r = e.target.closest("[data-rm]"); if (r) { shots.splice(+r.dataset.rm, 1); drawShots(); return; }
+  const im = e.target.closest(".ph img"); if (im) window.open().document.write(`<img src="${im.src}" style="max-width:100%">`);
+};
+async function addFiles(files) {
+  for (const f of [...files].slice(0, 6 - shots.length)) { try { shots.push(await shrink(f)); } catch { toast("Couldn't use that photo"); } }
+  drawShots();
+}
+$("#camIn").onchange = e => { addFiles(e.target.files); e.target.value = ""; };
+$("#libIn").onchange = e => { addFiles(e.target.files); e.target.value = ""; };
+
+async function openItem(it) {
+  if (!ME) return askName();
+  edit = it || null;
+  $("#itemTitle").textContent = it ? `Item #${numbering()[it.id]}` : "New item";
+  $("#areaIn").value = it ? it.area || "" : (store.get("punchLastArea") || "");
+  $("#descIn").value = it ? it.desc || "" : "";
+  $("#tradeIn").value = it ? it.trade || "" : "";
+  pri = it ? it.pri || "Medium" : "Medium"; setSeg("#priSeg", pri);
+  status = it ? it.status || "Open" : "Open"; setSeg("#stSeg", status);
+  $("#statusRow").hidden = !it; $("#delRow").hidden = !it;
+  shots = []; origShots = 0; drawShots();
+  $("#itemSheet").classList.add("on");
+  if (it && it.photos) { shots = [...await loadPhotos(it.id)]; origShots = shots.length; drawShots(); }
+}
+$("#addBtn").onclick = () => openItem(null);
+$("#itemClose").onclick = () => $("#itemSheet").classList.remove("on");
+
+const rid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+$("#itemSave").onclick = async () => {
+  const area = $("#areaIn").value.trim().slice(0, 120), desc = $("#descIn").value.trim().slice(0, 3000);
+  if (!desc) return toast("Describe the concern first");
+  const now = new Date().toISOString();
+  const id = edit ? edit.id : rid();
+  const d = {k: K, list: LIST, area, desc, pri, trade: $("#tradeIn").value, status, photos: shots.length,
+    by: edit ? edit.by : ME, at: edit ? edit.at : now};
+  if (edit) { d.upd = now; d.updBy = ME; if (status === "Done" && edit.status !== "Done") { d.doneBy = ME; d.doneAt = now; } else if (edit.doneBy && status === "Done") { d.doneBy = edit.doneBy; d.doneAt = edit.doneAt; } }
+  store.set("punchLastArea", area);
+  $("#itemSheet").classList.remove("on");
+  const photosChanged = !edit || shots.length !== origShots || (await loadPhotos(id).catch(() => [])).some((p, i) => p !== shots[i]);
+  try {
+    // writes go to the phone first and sync when there's signal, so don't wait on them
+    const jobs = [setDoc(doc(db, "punch", id), d)];
+    if (photosChanged) {
+      if (edit) { const old = await getDocs(query(collection(db, "punchPhotos"), where("k", "==", K), where("item", "==", id))); old.docs.forEach(o => jobs.push(deleteDoc(o.ref))); }
+      shots.forEach((img, i) => jobs.push(setDoc(doc(db, "punchPhotos", id + "_" + i + "_" + rid()), {k: K, item: id, img, i, at: now})));
+      photoCache[id] = Promise.resolve([...shots]);
+    }
+    toast(edit ? "Saved" : "Added ✓");
+    Promise.all(jobs).catch(e => { console.error(e); toast("Didn't save: " + (e.code || e.message), 6000); });
+  } catch (e) { console.error(e); toast("Didn't save: " + (e.code || e.message), 6000); }
+};
+$("#itemDel").onclick = async () => {
+  if (!edit || !confirm("Delete this item and its photos?")) return;
+  const id = edit.id; $("#itemSheet").classList.remove("on");
+  try {
+    const old = await getDocs(query(collection(db, "punchPhotos"), where("k", "==", K), where("item", "==", id)));
+    await Promise.all([deleteDoc(doc(db, "punch", id)), ...old.docs.map(o => deleteDoc(o.ref))]);
+    delete photoCache[id]; toast("Deleted");
+  } catch (e) { toast("Couldn't delete: " + (e.code || e.message), 6000); }
+};
+
+// PDF
+function loadScript(src) { return new Promise((ok, no) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); }
+const imgSize = src => new Promise(ok => { const i = new Image(); i.onload = () => ok([i.naturalWidth, i.naturalHeight]); i.onerror = () => ok([4, 3]); i.src = src; });
+
+$("#pdfBtn").onclick = async () => {
+  const list = filtered(); if (!list.length) return toast("Nothing to put in the PDF");
+  const btn = $("#pdfBtn"); btn.disabled = true; btn.textContent = "Building PDF…";
+  try {
+    if (!window.jspdf) await loadScript("../tracker/vendor/jspdf.umd.min.js");
+    const pdf = new window.jspdf.jsPDF({unit: "pt", format: "letter"});
+    const W = 612, H = 792, M = 40, CW = W - 2 * M, nums = numbering();
+    const C = {High: [220, 38, 38], Medium: [217, 119, 6], Low: [37, 99, 235], Done: [22, 163, 74]};
+    const today = new Date().toLocaleDateString([], {year: "numeric", month: "long", day: "numeric"});
+    const f = [$("#fStatus").selectedOptions[0].text, $("#fArea").value || "All areas", $("#fWho").value ? "Items by " + ME : "All walkers"].join(" · ");
+    let y;
+    const head = first => {
+      pdf.setFillColor(11, 17, 27); pdf.rect(0, 0, W, first ? 92 : 34, "F");
+      pdf.setTextColor(255); pdf.setFont("helvetica", "bold");
+      if (first) {
+        pdf.setFontSize(20); pdf.text("Building Z Punch List", M, 40);
+        pdf.setFont("helvetica", "normal"); pdf.setFontSize(10); pdf.setTextColor(203, 213, 225);
+        pdf.text(`Harvard Integrations · Tea, SD · ${today}`, M, 58); pdf.text(f, M, 74);
+        y = 112;
+        const op = list.filter(i => i.status !== "Done"), walkers = [...new Set(list.map(i => i.by))].join(", ");
+        pdf.setTextColor(15, 23, 42); pdf.setFontSize(11); pdf.setFont("helvetica", "bold");
+        pdf.text(`${list.length} items   ·   ${op.filter(i => i.pri === "High").length} high   ·   ${op.filter(i => i.pri === "Medium").length} medium   ·   ${op.filter(i => i.pri === "Low").length} low   ·   ${list.length - op.length} done`, M, y);
+        pdf.setFont("helvetica", "normal"); pdf.setFontSize(9); pdf.setTextColor(100, 116, 139);
+        const wl = pdf.splitTextToSize("Walked by: " + walkers, CW); pdf.text(wl, M, y + 15); y += 15 + wl.length * 11 + 8;
+      } else { pdf.setFontSize(10); pdf.text("Building Z Punch List — " + today, M, 22); y = 54; }
+    };
+    head(true);
+    let lastArea = null;
+    for (const it of list) {
+      btn.textContent = `Building PDF… ${list.indexOf(it) + 1}/${list.length}`;
+      const photos = it.photos ? await loadPhotos(it.id) : [];
+      const sizes = await Promise.all(photos.map(imgSize));
+      const tag = it.status === "Done" ? "Done" : (it.pri || "Medium");
+      pdf.setFontSize(10.5); pdf.setFont("helvetica", "normal");
+      const lines = pdf.splitTextToSize(it.desc || "", CW - 46);
+      const cols = 3, gap = 8, pw = (CW - 46 - gap * (cols - 1)) / cols;
+      const rows = []; for (let i = 0; i < photos.length; i += cols) rows.push(photos.slice(i, i + cols).map((p, j) => { const [w, h] = sizes[i + j]; return {p, h: Math.min(pw * h / w, pw * 1.4)}; }));
+      const rowH = rows.map(r => Math.max(...r.map(x => x.h)));
+      const textH = 18 + lines.length * 13 + 14;
+      let need = textH + rowH.reduce((a, b) => a + b + gap, 0) + 14;
+      const areaChange = it.area !== lastArea;
+      if (areaChange) need += 26;
+      if (y + Math.min(need, textH + (rowH[0] || 0) + 40) > H - 40) { pdf.addPage(); head(false); }
+      if (areaChange) {
+        pdf.setFillColor(241, 245, 249); pdf.rect(M, y, CW, 20, "F");
+        pdf.setFont("helvetica", "bold"); pdf.setFontSize(11); pdf.setTextColor(15, 23, 42);
+        pdf.text((it.area || "No area").toUpperCase(), M + 8, y + 14); y += 28; lastArea = it.area;
+      }
+      const top = y;
+      pdf.setFillColor(...C[tag]); pdf.circle(M + 14, y + 10, 13, "F");
+      pdf.setTextColor(255); pdf.setFont("helvetica", "bold"); pdf.setFontSize(nums[it.id] > 99 ? 8 : 10);
+      pdf.text(String(nums[it.id]), M + 14, y + 13.5, {align: "center"});
+      const x = M + 46;
+      pdf.setFontSize(9); pdf.setTextColor(...C[tag]); pdf.text(tag.toUpperCase(), x, y + 8);
+      pdf.setTextColor(100, 116, 139); pdf.setFont("helvetica", "normal");
+      pdf.text(it.trade || "", x + pdf.getTextWidth(tag.toUpperCase()) + 10, y + 8);
+      y += 22; pdf.setFontSize(10.5); pdf.setTextColor(15, 23, 42);
+      for (const l of lines) { if (y > H - 50) { pdf.addPage(); head(false); } pdf.text(l, x, y); y += 13; }
+      pdf.setFontSize(8.5); pdf.setTextColor(100, 116, 139);
+      let meta = `Found by ${it.by} · ${fmtT(it.at)}`; if (it.status === "Done" && it.doneBy) meta += `   ·   Done by ${it.doneBy} · ${fmtT(it.doneAt)}`;
+      pdf.text(meta, x, y + 1); y += 12;
+      rows.forEach((r, ri) => {
+        if (y + rowH[ri] > H - 40) { pdf.addPage(); head(false); }
+        r.forEach((ph, j) => { try { pdf.addImage(ph.p, "JPEG", x + j * (pw + gap), y, pw, ph.h, undefined, "FAST"); } catch (e) { console.error(e); } });
+        y += rowH[ri] + gap;
+      });
+      y += 6; pdf.setDrawColor(226, 232, 240); pdf.line(M, y, W - M, y); y += 12;
+    }
+    const n = pdf.getNumberOfPages();
+    for (let i = 1; i <= n; i++) { pdf.setPage(i); pdf.setFontSize(8); pdf.setTextColor(148, 163, 184); pdf.text(`Page ${i} of ${n}`, W - M, H - 20, {align: "right"}); pdf.text("Building Z Punch List · " + today, M, H - 20); }
+    const name = `Building Z Punch List ${new Date().toISOString().slice(0, 10)}.pdf`;
+    const blob = pdf.output("blob"), file = new File([blob], name, {type: "application/pdf"});
+    if (navigator.canShare && navigator.canShare({files: [file]}) && /Android|iPhone|iPad/i.test(navigator.userAgent)) {
+      try { await navigator.share({files: [file], title: name}); } catch (e) { if (e.name !== "AbortError") pdf.save(name); }
+    } else pdf.save(name);
+  } catch (e) { console.error(e); toast("PDF failed: " + e.message, 6000); }
+  btn.disabled = false; btn.textContent = "📄 Make PDF of this list";
+};
+</script>
+<script>
+/* Talk to type, for every text box on siemonsma.org.
+   Tap a text box and a mic appears at its right edge. Tap the mic and talk: the words go in where the
+   cursor is, as you speak. Tap the mic again (or start typing, or leave the box) to stop.
+   Uses the browser's own speech recognition (Chrome, Edge, Samsung Internet, Safari). Where the browser
+   has none (Firefox), no mic is shown. package.py inlines this file into every page it builds. */
+(function () {
+  "use strict";
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR || window.__dictateLoaded) return;
+  window.__dictateLoaded = true;
+
+  var TEXT_TYPES = { "": 1, text: 1, search: 1, email: 1, url: 1 };
+  function isTextBox(el) {
+    if (!el || el.disabled || el.readOnly || el.dataset.noDictate !== undefined) return false;
+    if (el.tagName === "TEXTAREA") return true;
+    if (el.tagName === "INPUT") return TEXT_TYPES[(el.getAttribute("type") || "").toLowerCase()] === 1;
+    return false;
+  }
+
+  var css = document.createElement("style");
+  css.textContent =
+    ".dict-mic{position:fixed;z-index:2147483000;width:32px;height:32px;border:0;border-radius:50%;padding:0;margin:0;" +
+    "display:flex;align-items:center;justify-content:center;cursor:pointer;background:#3d8bff;color:#fff;" +
+    "box-shadow:0 2px 6px rgba(0,0,0,.35);-webkit-tap-highlight-color:transparent;touch-action:manipulation}" +
+    ".dict-mic svg{width:18px;height:18px;display:block}" +
+    ".dict-mic.on{background:#e5484d;animation:dict-pulse 1.2s ease-out infinite}" +
+    "@keyframes dict-pulse{0%{box-shadow:0 0 0 0 rgba(229,72,77,.6)}100%{box-shadow:0 0 0 12px rgba(229,72,77,0)}}" +
+    ".dict-tip{position:fixed;z-index:2147483001;left:50%;bottom:24px;transform:translateX(-50%);max-width:90vw;" +
+    "background:#121a27;color:#e9eef6;border:1px solid #26344c;border-radius:10px;padding:10px 14px;" +
+    "font:500 15px/1.4 system-ui,Arial,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.4)}" +
+    "@media (prefers-reduced-motion:reduce){.dict-mic.on{animation:none}}";
+  document.head.appendChild(css);
+
+  var MIC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/></svg>';
+  var btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "dict-mic";
+  btn.innerHTML = MIC;
+  btn.hidden = true;
+  btn.setAttribute("aria-label", "Talk to type");
+  btn.setAttribute("data-no-dictate", "");
+
+  var field = null;      // the text box the mic belongs to
+  var rec = null;        // live recognition session
+  var listening = false; // the mic is on (sessions may restart underneath)
+  var pre = "", post = ""; // text before and after the spoken part
+  var spoken = "";       // finished words from earlier sessions this time the mic was on
+  var raf = 0, tipTimer = 0;
+
+  function place() {
+    raf = 0;
+    if (!field || !document.contains(field)) { hide(); return; }
+    var r = field.getBoundingClientRect();
+    if (!r.width || r.bottom < 0 || r.top > innerHeight) { btn.style.display = "none"; return; }
+    btn.style.display = "";
+    var size = Math.max(24, Math.min(32, r.height - 6));
+    btn.style.width = btn.style.height = size + "px";
+    var top = field.tagName === "TEXTAREA" ? r.bottom - size - 4 : r.top + (r.height - size) / 2;
+    btn.style.top = Math.round(top) + "px";
+    btn.style.left = Math.round(r.right - size - 4) + "px";
+  }
+  function schedule() { if (field && !raf) raf = requestAnimationFrame(place); }
+  function show(el) {
+    if (field !== el) stop();
+    field = el;
+    if (!btn.isConnected) document.body.appendChild(btn);
+    btn.hidden = false;
+    place();
+  }
+  function hide() { stop(); field = null; btn.hidden = true; }
+
+  function tip(msg) {
+    var t = document.querySelector(".dict-tip");
+    if (!t) { t = document.createElement("div"); t.className = "dict-tip"; t.setAttribute("role", "status"); document.body.appendChild(t); }
+    t.textContent = msg;
+    clearTimeout(tipTimer);
+    tipTimer = setTimeout(function () { t.remove(); }, 5000);
+  }
+
+  function caret(el) {
+    try { return [el.selectionStart, el.selectionEnd]; } catch (e) { return null; } // email/url boxes have no cursor
+  }
+  function joinText(a, b) {
+    if (!b) return a;
+    if (!a) return b.charAt(0).toUpperCase() + b.slice(1);
+    if (/[.!?]\s*$/.test(a)) b = b.charAt(0).toUpperCase() + b.slice(1);
+    return /\s$/.test(a) ? a + b : a + " " + b;
+  }
+  function glue(a, b) { return a && b ? a + " " + b : a || b; }
+  function write(text) {
+    if (!field) return;
+    var mid = joinText(pre, text);
+    var tail = post && !/^\s/.test(post) && text ? " " + post : post;
+    var v = mid + tail;
+    if (field.maxLength > 0 && v.length > field.maxLength) v = v.slice(0, field.maxLength);
+    field.value = v;
+    var at = Math.min(mid.length, v.length);
+    try { field.setSelectionRange(at, at); } catch (e) {}
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+
+  function session() {
+    rec = new SR();
+    rec.lang = document.documentElement.lang && document.documentElement.lang.length > 2 ? document.documentElement.lang : "en-US";
+    rec.interimResults = true;
+    // Android Chrome repeats words in continuous mode, so there each session is one phrase and we restart it.
+    rec.continuous = !/Android/i.test(navigator.userAgent);
+    var finals = "";
+    rec.onresult = function (e) {
+      var fin = "", live = "";
+      for (var i = 0; i < e.results.length; i++) {
+        var t = e.results[i][0].transcript;
+        if (e.results[i].isFinal) fin += t; else live += t;
+      }
+      finals = fin.trim();
+      write(glue(spoken, (fin + live).trim()));
+    };
+    rec.onerror = function (e) {
+      if (e.error === "not-allowed" || e.error === "service-not-allowed") {
+        tip("The microphone is blocked. Allow it for siemonsma.org in your browser's site settings, then tap the mic again.");
+        listening = false;
+      } else if (e.error === "network") {
+        tip("Talk to type needs an internet connection.");
+        listening = false;
+      } else if (e.error === "audio-capture") {
+        tip("No microphone found.");
+        listening = false;
+      }
+    };
+    rec.onend = function () {
+      spoken = glue(spoken, finals);
+      rec = null;
+      if (listening && field) {
+        try { session(); return; } catch (err) {}
+      }
+      finish();
+    };
+    rec.start();
+  }
+
+  function start() {
+    if (!field) return;
+    var c = caret(field), v = field.value;
+    if (c && c[0] != null) { pre = v.slice(0, c[0]); post = v.slice(c[1]); } else { pre = v; post = ""; }
+    spoken = "";
+    listening = true;
+    btn.classList.add("on");
+    btn.setAttribute("aria-label", "Stop talking");
+    try { session(); } catch (e) { listening = false; finish(); }
+  }
+  function stop() {
+    if (!listening && !rec) return;
+    listening = false;
+    if (rec) { try { rec.stop(); } catch (e) { finish(); } } else finish();
+  }
+  function finish() {
+    btn.classList.remove("on");
+    btn.setAttribute("aria-label", "Talk to type");
+    if (field && spoken) field.dispatchEvent(new Event("change", { bubbles: true }));
+    spoken = "";
+  }
+
+  // keep the cursor in the box when the mic is pressed, so the phone keyboard and focus stay put
+  btn.addEventListener("pointerdown", function (e) { e.preventDefault(); });
+  btn.addEventListener("mousedown", function (e) { e.preventDefault(); });
+  btn.addEventListener("click", function (e) {
+    e.preventDefault(); e.stopPropagation();
+    if (listening) stop(); else { if (field && document.activeElement !== field) field.focus(); start(); }
+  });
+
+  document.addEventListener("focusin", function (e) {
+    if (e.target === btn) return;
+    if (isTextBox(e.target)) show(e.target); else if (field) hide();
+  });
+  document.addEventListener("focusout", function (e) {
+    if (e.target !== field) return;
+    setTimeout(function () { if (field && document.activeElement !== field && document.activeElement !== btn) hide(); }, 150);
+  });
+  // typing yourself takes over from the mic
+  document.addEventListener("keydown", function (e) { if (listening && e.target === field && e.key.length === 1) stop(); }, true);
+  addEventListener("scroll", schedule, true);
+  addEventListener("resize", schedule);
+  if (window.visualViewport) { visualViewport.addEventListener("resize", schedule); visualViewport.addEventListener("scroll", schedule); }
+  new MutationObserver(function (list) {
+    for (var i = 0; i < list.length; i++) if (list[i].target !== btn && !btn.contains(list[i].target)) { schedule(); return; }
+  }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "style", "hidden"] });
+  document.addEventListener("visibilitychange", function () { if (document.hidden) stop(); });
+  if (document.activeElement && isTextBox(document.activeElement)) show(document.activeElement);
+})();
+</script>
+</body></html>
