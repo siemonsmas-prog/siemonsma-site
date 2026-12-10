@@ -302,7 +302,7 @@ body.demo .panel{padding-bottom:280px}
   <h3>Manager sign-in</h3><p>For approving items for Procore. Same sign-in as the project tracker.</p>
   <input id="shimEmail" type="email" autocomplete="username" placeholder="Email">
   <input id="shimPass" type="password" autocomplete="current-password" placeholder="Password">
-  <div class="shimErr" id="shimMgrErr"></div><button id="shimMgrGo" type="button">Sign in</button><button class="alt" id="shimMgrX" type="button">Cancel</button>
+  <div class="shimErr" id="shimMgrErr"></div><button id="shimMgrGo" type="button">Sign in</button><button class="alt" id="shimMgrX" type="button">Cancel</button><button class="alt" id="shimForgot" type="button">Forgot password?</button>
 </div></div>
 <div class="shimSheet" id="shimLocked" hidden><div class="shimPanel">
   <h3>Open the team link</h3><p>This page needs the link Clint sent you. It has the team code built in.</p>
@@ -321,7 +321,7 @@ body.demo .panel{padding-bottom:280px}
 })();
 </script>
 <script type="module">
-import {initializeApp, getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, connectFirestoreEmulator, collection, doc, query, where, onSnapshot, setDoc, deleteDoc, getDoc} from "../tracker/vendor/firebase.js";
+import {initializeApp, getAuth, onAuthStateChanged, signInWithEmailAndPassword, sendPasswordResetEmail, signOut, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, connectFirestoreEmulator, collection, doc, query, where, onSnapshot, setDoc, deleteDoc, getDoc} from "../tracker/vendor/firebase.js";
 const $s = id => document.getElementById(id);
 const store = {get: k => { try { return localStorage.getItem(k) } catch { return null } }, set: (k, v) => { try { localStorage.setItem(k, v) } catch {} }};
 const urlK = new URLSearchParams(location.search).get("k");
@@ -356,6 +356,7 @@ if (sub) {
   mg.onclick = () => { if (isOwner) { signOut(auth).then(() => location.reload()); return; } $s("shimEmail").value = OWNER; $s("shimMgr").hidden = false; };
   sub.append(ch, mg);
 }
+$s("shimForgot").onclick = async () => { const e = $s("shimEmail").value.trim(); if (!e) { $s("shimMgrErr").textContent = "Type your email above first."; return; } try { await sendPasswordResetEmail(auth, e); $s("shimMgrErr").textContent = "Reset link sent to " + e + ". Check your inbox (and spam)."; } catch (x) { $s("shimMgrErr").textContent = "Couldn't send reset: " + (x.code || x.message); } };
 $s("shimMgrX").onclick = () => $s("shimMgr").hidden = true;
 $s("shimMgrGo").onclick = async () => { try { await signInWithEmailAndPassword(auth, $s("shimEmail").value.trim(), $s("shimPass").value); location.reload(); } catch (e) { $s("shimMgrErr").textContent = "Sign-in failed: " + (e.code || e.message); } };
 
