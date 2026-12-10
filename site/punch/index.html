@@ -1,130 +1,220 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0b111b">
 <meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Building Z Punch List</title>
-<link rel="icon" type="image/png" href="../assets/favicon-64.png">
-<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<meta name="claude:search" content="A Harvard Integrations punch list app for walking a building: take photos, tap the spot on a 2D floor plan, describe the concern, set priority and trade. Items appear as a list or as numbered dots on the plan, can be approved, and export as a PDF report with photos.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--ink:#0f172a;--mut:#64748b;--line:#e2e8f0;--bg:#f1f5f9;--card:#fff;--brand:#0b111b;--acc:#f59e0b;--hi:#dc2626;--med:#d97706;--lo:#2563eb;--ok:#16a34a}
-*{box-sizing:border-box}
+/* VOICE: premium field software, calm and confident. IDEA: an architect's punch sheet on a blueprint. PICTURE: the Building Z plan with numbered dots.
+   COLOUR: graphite #0d1320 with blueprint grid, white sheets, one safety-orange accent. TYPE: Geist. LAYOUT: one phone column, header floats the stats. */
+:root{color-scheme:light;--ink:#0d1320;--ink2:#334155;--mut:#6b7689;--line:#e6e9ef;--bg:#eef1f5;--card:#fff;--brand:#0d1320;--acc:#ff6a13;--acc2:#ff8f3f;--hi:#e5383b;--med:#f08c00;--lo:#2f6fed;--ok:#12a150;--vio:#6d4aff;--teal:#0e9384;--sh:0 1px 2px rgba(13,19,32,.06),0 8px 24px -12px rgba(13,19,32,.18)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
-body{margin:0;font:16px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink);background:var(--bg);padding-bottom:110px}
-header{background:var(--brand);color:#fff;padding:calc(env(safe-area-inset-top) + 14px) 16px 14px;position:sticky;top:0;z-index:5}
-header h1{margin:0;font-size:19px;letter-spacing:.2px}
-header .sub{font-size:13px;color:#cbd5e1;margin-top:2px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-header .sub b{color:var(--acc)}
-.wrap{max-width:760px;margin:0 auto;padding:12px}
-.bar{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 12px}
-select,input,textarea{font:inherit;color:inherit;border:1px solid #cbd5e1;border-radius:10px;padding:11px 12px;background:#fff;width:100%}
+body{margin:0;font:16px/1.45 Geist,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg);padding-bottom:120px;overflow-x:clip;-webkit-font-smoothing:antialiased}
+header{position:relative;overflow:hidden;color:#fff;padding:22px 20px 92px;min-height:250px;background:
+  radial-gradient(120% 90% at 100% 0%,rgba(255,106,19,.28),transparent 55%),
+  linear-gradient(rgba(255,255,255,.045) 1px,transparent 1px) 0 0/22px 22px,
+  linear-gradient(90deg,rgba(255,255,255,.045) 1px,transparent 1px) 0 0/22px 22px,
+  linear-gradient(160deg,#18233a,#0d1320 60%)}
+header::before{content:"Harvard Integrations · Building Z";display:block;font-size:13px;color:#ffb27f;font-weight:600;margin-bottom:6px}
+header .bldg{position:absolute;right:-6px;bottom:78px;width:min(58%,420px);height:auto;pointer-events:none;filter:drop-shadow(0 10px 18px rgba(0,0,0,.45))}
+header>*:not(.bldg){position:relative;z-index:1}
+header h1{margin:0;max-width:45%;font-size:32px;line-height:1.05;font-weight:700;letter-spacing:-.02em}
+header .sub{max-width:44%;font-size:13px;color:#aab4c5;margin-top:8px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+header .sub b{color:#fff;font-weight:600}
+.wrap{max-width:720px;margin:0 auto;padding:0 16px}
+#main{margin-top:-72px;position:relative}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.stat{background:rgba(255,255,255,.96);backdrop-filter:blur(10px);border-radius:18px;padding:14px 12px;box-shadow:var(--sh);border:1px solid rgba(255,255,255,.7)}
+.stat b{display:block;font-size:30px;line-height:1;font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.stat span{display:block;font-size:12px;color:var(--mut);margin-top:6px;font-weight:500}
+.mgrbar{background:linear-gradient(135deg,#f3efff,#fff);border:1px solid #e0d7ff;border-radius:16px;padding:10px 12px;margin-bottom:12px;font-size:13px;color:#4b3aa8;display:flex;gap:10px;align-items:center;flex-wrap:wrap;box-shadow:var(--sh)}
+.mgrbar b{font-weight:700;color:var(--vio)}
+.mgrbar span{flex:1}
+.mgrbar button{padding:9px 14px;font-size:13px;background:var(--vio);color:#fff;border-radius:11px;box-shadow:0 6px 14px -6px rgba(109,74,255,.7)}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px}
+select,input,textarea{font:inherit;font-size:16px;color:inherit;border:1px solid #d9dee7;border-radius:12px;padding:12px 13px;background:#fff;width:100%;transition:border-color .15s,box-shadow .15s}
+select:focus,input:focus,textarea:focus{outline:0;border-color:var(--acc);box-shadow:0 0 0 4px rgba(255,106,19,.15)}
 textarea{min-height:110px;resize:vertical}
-.bar select{flex:1;min-width:130px;padding:9px 10px}
-button{font:inherit;border:0;border-radius:10px;padding:11px 14px;cursor:pointer;font-weight:600}
-.btn{background:var(--brand);color:#fff}
-.btn2{background:#e2e8f0;color:var(--ink)}
-.btn-danger{background:#fee2e2;color:#991b1b}
-.stats{display:flex;gap:8px;margin-bottom:10px}
-.stat{flex:1;background:var(--card);border-radius:12px;padding:10px;text-align:center;border:1px solid var(--line)}
-.stat b{display:block;font-size:22px}
-.stat span{font-size:12px;color:var(--mut)}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px;display:flex;gap:12px}
-.card.done{opacity:.6}
-.card .thumb{width:84px;height:84px;border-radius:10px;object-fit:cover;background:#e2e8f0;flex:none}
-.card .nothumb{width:84px;height:84px;border-radius:10px;background:#e2e8f0;flex:none;display:grid;place-items:center;color:#94a3b8;font-size:12px}
-.card .body{flex:1;min-width:0}
+.bar select{flex:1;min-width:130px;padding:10px 12px;font-size:14px;font-weight:500;border-radius:12px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%236b7689' stroke-width='1.8'/%3E%3C/svg%3E") no-repeat right 12px center;appearance:none;padding-right:32px;box-shadow:0 1px 2px rgba(13,19,32,.04)}
+button{font:inherit;border:0;border-radius:12px;padding:12px 16px;cursor:pointer;font-weight:600;transition:transform .08s,box-shadow .15s,background .15s}
+button:active{transform:scale(.98)}
+button:focus-visible{outline:3px solid rgba(255,106,19,.45);outline-offset:2px}
+.btn{background:var(--ink);color:#fff;box-shadow:0 8px 18px -10px rgba(13,19,32,.8)}
+.btn2{background:#eef1f5;color:var(--ink)}
+.btn-danger{background:#fff0f0;color:#b42318}
+#pdfBtn{display:flex;align-items:center;justify-content:center;gap:8px;background:#fff;color:var(--ink);border:1px solid #d9dee7;box-shadow:0 1px 2px rgba(13,19,32,.04)}
+#pdfBtn::before{content:"";width:16px;height:18px;border-radius:3px;background:linear-gradient(var(--acc),var(--acc)) 3px 6px/9px 2px no-repeat,linear-gradient(var(--acc),var(--acc)) 3px 10px/9px 2px no-repeat,linear-gradient(var(--acc),var(--acc)) 3px 14px/6px 2px no-repeat;border:2px solid var(--ink)}
+.tabs{display:flex;background:#e2e7ee;border-radius:14px;padding:4px;margin-bottom:10px}
+.tabs button{flex:1;background:none;color:var(--mut);padding:10px;border-radius:11px;font-size:14px}
+.tabs button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(13,19,32,.12)}
+.card{background:var(--card);border-radius:20px;padding:12px;margin-bottom:12px;display:flex;gap:14px;box-shadow:var(--sh);border:1px solid rgba(13,19,32,.04);cursor:pointer;position:relative;overflow:hidden;transition:transform .12s,box-shadow .15s}
+.card:hover{transform:translateY(-1px)}
+.card::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:4px;border-radius:0 4px 4px 0;background:var(--pc,var(--med))}
+.card.done{opacity:.62}
+.card .thumb,.card .nothumb{width:92px;height:92px;border-radius:14px;flex:none;margin-left:4px}
+.card .thumb{object-fit:cover;background:#e9edf3}
+.card .nothumb{background:repeating-linear-gradient(135deg,#f3f5f8 0 8px,#eceff4 8px 16px);display:grid;place-items:center;color:#98a2b3;font-size:11px;font-weight:600}
+.card .body{flex:1;padding:2px 2px 0}
 .card .top{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--mut)}
-.card .area{font-weight:700;color:var(--ink);font-size:15px}
-.card .desc{margin:4px 0;white-space:pre-wrap;word-wrap:break-word}
+.card .area{font-weight:650;color:var(--ink);font-size:15px;letter-spacing:-.01em;flex-basis:100%;order:-1;margin-bottom:2px}
+.card .desc{margin:6px 0 6px;color:var(--ink2);font-size:15px;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .card .meta{font-size:12px;color:var(--mut)}
-.pill{font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;color:#fff;text-transform:uppercase;letter-spacing:.3px}
-.p-High{background:var(--hi)}.p-Medium{background:var(--med)}.p-Low{background:var(--lo)}.p-Done{background:var(--ok)}
-.num{font-weight:800;color:var(--ink)}
-.fab{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 16px);background:var(--acc);color:#111;font-size:18px;padding:16px 26px;border-radius:99px;box-shadow:0 8px 24px rgba(0,0,0,.25);z-index:6}
-.sheet{position:fixed;inset:0;background:rgba(15,23,42,.55);display:none;z-index:10;overflow:auto}
-.sheet.on{display:block}
-.panel{background:#fff;max-width:640px;margin:0 auto;min-height:100%;padding:calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 20px)}
-@media(min-width:700px){.panel{margin:30px auto;min-height:0;border-radius:16px}}
-.panel h2{margin:0 0 12px;font-size:20px;display:flex;justify-content:space-between;align-items:center}
-.panel h2 button{background:none;font-size:26px;padding:0 6px;color:var(--mut)}
-label{display:block;font-size:13px;font-weight:700;color:#334155;margin:12px 0 5px}
-.seg{display:flex;gap:6px}
-.seg button{flex:1;background:#f1f5f9;color:var(--ink);border:2px solid transparent}
-.seg button.on[data-v=High]{background:#fee2e2;border-color:var(--hi)}
-.seg button.on[data-v=Medium]{background:#fef3c7;border-color:var(--med)}
-.seg button.on[data-v=Low]{background:#dbeafe;border-color:var(--lo)}
-.seg button.on[data-v=yes]{background:#ede9fe;border-color:#7c3aed}.seg button.on[data-v=no]{background:#f1f5f9;border-color:#94a3b8}
-.seg button.on[data-v=Open]{background:#fef3c7;border-color:var(--med)}.seg button.on[data-v=Done]{background:#dcfce7;border-color:var(--ok)}
-.photos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.photos .ph{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;background:#e2e8f0}
+.num{font-weight:700;color:var(--ink);font-size:12px;background:#eef1f5;border-radius:7px;padding:2px 7px;font-variant-numeric:tabular-nums}
+.pill{font-size:11px;font-weight:650;padding:3px 9px;border-radius:99px;letter-spacing:.01em}
+.p-High{background:#fde8e8;color:#c0262b}.p-Medium{background:#fff1dc;color:#b35c00}.p-Low{background:#e6eeff;color:#2353c4}.p-Done{background:#dcf5e6;color:#0b7a3b}
+.pill.appr{background:#efeaff;color:#5a3be0}.pill.pc{background:#d9f3ef;color:#0b6f63}
+.card:has(.p-High){--pc:var(--hi)}.card:has(.p-Low){--pc:var(--lo)}.card:has(.p-Done){--pc:var(--ok)}
+.fab{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 18px);background:linear-gradient(135deg,var(--acc2),var(--acc));color:#fff;font-size:17px;padding:17px 30px;border-radius:99px;box-shadow:0 14px 30px -10px rgba(255,106,19,.75),0 2px 6px rgba(13,19,32,.18);z-index:6;letter-spacing:.01em}
+.fab:active{transform:translateX(-50%) scale(.97)}
+.sheet{position:fixed;inset:0;background:rgba(13,19,32,.5);backdrop-filter:blur(3px);display:none;z-index:10;overflow:auto}
+.sheet.on{display:block;animation:fade .18s ease}
+@keyframes fade{from{opacity:0}}
+.panel{background:#fff;max-width:640px;margin:24px auto 0;min-height:calc(100% - 24px);border-radius:24px 24px 0 0;padding:10px 18px calc(env(safe-area-inset-bottom) + 24px);box-shadow:0 -10px 40px rgba(13,19,32,.25);animation:up .24s cubic-bezier(.2,.8,.2,1)}
+.panel::before{content:"";display:block;width:40px;height:5px;border-radius:9px;background:#dfe3ea;margin:0 auto 12px}
+@keyframes up{from{transform:translateY(30px);opacity:.6}}
+@media(min-width:700px){.panel{margin:40px auto;min-height:0;border-radius:24px}}
+.panel h2{margin:0 0 6px;font-size:22px;letter-spacing:-.02em;display:flex;justify-content:space-between;align-items:center}
+.panel h2 button{background:#eef1f5;width:36px;height:36px;padding:0;border-radius:99px;font-size:20px;color:var(--mut);line-height:1}
+label{display:block;font-size:12px;font-weight:650;color:var(--mut);margin:18px 0 7px;letter-spacing:.02em}
+.seg{display:flex;gap:6px;background:#f2f4f7;padding:4px;border-radius:14px}
+.seg button{flex:1;background:none;color:var(--ink2);border:0;padding:10px 6px;font-size:14px;border-radius:11px}
+.seg button.on{background:#fff;box-shadow:0 1px 3px rgba(13,19,32,.14);color:var(--ink)}
+.seg button.on[data-v=High]{color:#c0262b;box-shadow:inset 0 0 0 2px var(--hi)}
+.seg button.on[data-v=Medium]{color:#b35c00;box-shadow:inset 0 0 0 2px var(--med)}
+.seg button.on[data-v=Low]{color:#2353c4;box-shadow:inset 0 0 0 2px var(--lo)}
+.seg button.on[data-v=Done]{color:#0b7a3b;box-shadow:inset 0 0 0 2px var(--ok)}
+.seg button.on[data-v=Open]{box-shadow:inset 0 0 0 2px var(--ink)}
+.seg button.on[data-v=yes]{color:#5a3be0;box-shadow:inset 0 0 0 2px var(--vio)}
+.photos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.photos .ph{position:relative;aspect-ratio:1;border-radius:14px;overflow:hidden;background:#e9edf3;box-shadow:0 1px 3px rgba(13,19,32,.12)}
 .photos .ph img{width:100%;height:100%;object-fit:cover}
-.photos .ph button{position:absolute;top:4px;right:4px;background:rgba(0,0,0,.6);color:#fff;padding:2px 8px;border-radius:99px}
-.addph{aspect-ratio:1;border:2px dashed #94a3b8;border-radius:10px;display:grid;place-items:center;text-align:center;color:#475569;font-weight:700;font-size:14px;cursor:pointer;background:#f8fafc}
-.row{display:flex;gap:8px;margin-top:18px}
-.row button{flex:1}
-.empty{text-align:center;color:var(--mut);padding:40px 10px}
-.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#0f172a;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:20;display:none;max-width:90%}
-.note{font-size:13px;color:var(--mut);margin-top:6px}
-.big img{width:100%;border-radius:10px;margin-bottom:8px}
-.tabs{display:flex;background:#e2e8f0;border-radius:12px;padding:4px;margin-bottom:10px}
-.tabs button{flex:1;background:none;color:#475569;padding:9px}
-.tabs button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
-.mapbox{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.photos .ph button{position:absolute;top:6px;right:6px;background:rgba(13,19,32,.65);backdrop-filter:blur(4px);color:#fff;padding:0;width:28px;height:28px;border-radius:99px;font-size:13px}
+.addph{aspect-ratio:1;border:1.5px dashed #c5ccd8;border-radius:14px;display:grid;place-content:center;text-align:center;color:var(--ink2);font-weight:600;font-size:13px;cursor:pointer;background:#f8f9fb;gap:4px}
+.addph:first-of-type{background:#fff4ec;border-color:#ffc39c;color:#c24e00}
+.row{display:flex;gap:8px;margin-top:22px}
+.row button{flex:1;padding:15px}
+#itemSave{background:linear-gradient(135deg,#1c2a45,var(--ink));font-size:16px}
+.empty{text-align:center;color:var(--mut);padding:44px 16px;background:#fff;border-radius:20px;box-shadow:var(--sh)}
+.toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:11px 18px;border-radius:14px;font-size:14px;font-weight:500;z-index:20;display:none;max-width:90%;box-shadow:0 12px 30px -10px rgba(13,19,32,.6)}
+.note{font-size:13px;color:var(--mut);margin:4px 0 0}
+.mapbox{background:#fff;border-radius:18px;overflow:hidden;box-shadow:var(--sh);border:1px solid rgba(13,19,32,.05)}
 .mapbox.zoom{overflow:auto;max-height:70vh}
 .mapbox.zoom svg{width:220%!important}
-.maptools{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--mut);margin:6px 2px 0}
-.rooms{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-.rooms b{width:100%;font-size:12px;color:#334155;margin-top:4px}
-.rooms button{background:#f1f5f9;color:var(--ink);font-weight:500;font-size:14px;padding:8px 10px}
-.rooms button.on{background:#0369a1;color:#fff}
-.pill.appr{background:#7c3aed}.pill.pc{background:#0f766e}
-.mgrbar{background:#ede9fe;border:1px solid #c4b5fd;border-radius:12px;padding:10px;margin-bottom:10px;font-size:14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.mgrbar button{padding:8px 12px;font-size:14px;background:#7c3aed;color:#fff}
-.apprRow{background:#f5f3ff;border:1px solid #c4b5fd;border-radius:12px;padding:10px;margin-top:14px}
-.linkbtn{background:none;color:#93c5fd;padding:0;font-weight:600;font-size:13px}
+.maptools{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--mut);margin:8px 4px 0}
+.rooms{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.rooms b{width:100%;font-size:12px;color:var(--mut);margin-top:6px;font-weight:650}
+.rooms button{background:#f2f4f7;color:var(--ink);font-weight:500;font-size:13px;padding:9px 11px;border-radius:10px}
+.rooms button.on{background:var(--ink);color:#fff}
+.apprRow{background:linear-gradient(135deg,#f6f3ff,#fff);border:1px solid #e3dcff;border-radius:16px;padding:12px;margin-top:18px}
+.apprRow label{margin:0 0 8px;color:#5a3be0}
+.route{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;position:relative}
+.route>button{display:flex;align-items:center;gap:10px;background:#fff;border:1.5px solid #d9dee7;color:var(--ink);padding:10px 12px;border-radius:14px;text-align:left;min-height:62px}
+.route>button.on{border-color:var(--ink);box-shadow:0 0 0 3px rgba(13,19,32,.08)}
+.route>button.on.hi{border-color:#234a98;box-shadow:0 0 0 3px rgba(35,74,152,.16)}
+.route>button.on.bh{border-color:#c8202f;box-shadow:0 0 0 3px rgba(200,32,47,.14)}
+.hlogo{width:38px;height:33px;flex:none}
+.hiword{font-weight:500;font-size:11px;letter-spacing:.06em;color:#234a98;line-height:1.25}
+.bhlogo{display:block;width:100%;max-width:150px;height:auto}
+.route>button.bh{justify-content:center}
+.bhmark{width:36px;height:36px;flex:none;border-radius:10px;background:#0f766e;color:#fff;display:grid;place-items:center;font-weight:700;font-size:12px;letter-spacing:-.02em}
+.route .nm{display:flex;flex-direction:column;line-height:1.15;font-size:14px;font-weight:700}
+.route .nm small{font-size:12px;font-weight:500;color:var(--mut);margin-top:3px}
+.route .nm small.set{color:#234a98;font-weight:650}
+.route .chev{margin-left:auto;padding-left:4px;color:var(--mut);font-size:11px}
+.teams{position:absolute;left:0;top:calc(100% + 6px);width:min(260px,100%);background:#fff;border-radius:16px;box-shadow:0 18px 40px -12px rgba(13,19,32,.35),0 0 0 1px rgba(13,19,32,.06);padding:6px;z-index:3;animation:up .16s ease}
+.teams button{display:flex;width:100%;align-items:center;gap:10px;background:none;color:var(--ink);padding:12px;border-radius:11px;text-align:left;font-size:15px}
+.teams button:hover,.teams button.on{background:#eef3ff;color:#1f4fd1}
+.teams button i{width:10px;height:10px;border-radius:99px;flex:none;font-style:normal}
+.pill.to-hi{background:#e7edf8;color:#234a98}.pill.to-bh{background:#fde8ea;color:#b01c2a}
+.demoBtn{margin-top:14px;background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.25);padding:9px 14px;font-size:13px;border-radius:99px;backdrop-filter:blur(6px)}
+.tour{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 12px);width:min(560px,calc(100% - 20px));background:#0d1320;color:#fff;border-radius:22px;padding:16px 16px 14px;z-index:40;box-shadow:0 24px 50px -14px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.06);animation:up .22s ease}
+.tour h3{margin:6px 0 4px;font-size:19px;letter-spacing:-.01em}
+.tour p{margin:0;color:#c3cbd8;font-size:15px;line-height:1.45}
+.tourTop{display:flex;justify-content:space-between;align-items:center}
+.tourStep{font-size:12px;color:#ffb27f;font-weight:650}
+.tourX{background:none;color:#93a0b4;padding:4px 0;font-size:13px}
+.tourDots{display:flex;gap:5px;margin:12px 0 12px}
+.tourDots i{height:4px;flex:1;border-radius:9px;background:rgba(255,255,255,.14)}
+.tourDots i.on{background:var(--acc)}
+.tourNav{display:flex;gap:8px}
+.tourNav button{flex:1;padding:13px}
+.tourNav .btn2{background:rgba(255,255,255,.1);color:#fff}
+.tourNext{background:linear-gradient(135deg,var(--acc2),var(--acc));color:#fff}
+.tour-hi{position:relative;z-index:2;outline:3px solid var(--acc)!important;outline-offset:4px;border-radius:14px;animation:ring 1.4s ease-in-out infinite}
+@keyframes ring{50%{outline-color:rgba(255,106,19,.35)}}
+header.tour-hi{z-index:auto;outline-offset:-4px}
+.demoFlag{position:fixed;top:10px;left:50%;transform:translateX(-50%);background:var(--acc);color:#fff;font-size:12px;font-weight:700;padding:6px 12px;border-radius:99px;z-index:41;box-shadow:0 6px 16px -6px rgba(255,106,19,.8);white-space:nowrap}
+body.demo{padding-bottom:300px}
+body.demo .fab{display:none}
+body.demo .panel{padding-bottom:280px}
+.routeNote{font-size:13px;color:var(--mut);margin:8px 2px 0}
+.routeNote.set{color:var(--ink2)}.routeNote b{color:var(--ink)}
+.crumbs{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:-2px 0 8px;font-size:13px}
+.crumbs button{background:#eef1f5;color:var(--ink2);padding:6px 10px;border-radius:99px;font-size:13px;font-weight:600}
+.crumbs button:last-child{background:var(--ink);color:#fff}
+.crumbs span{color:#a3adbd}
+.locChoices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+.locChoices:empty{display:none}
+.locChoices .big{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.locChoices button{background:#fff;border:1.5px solid #d9dee7;color:var(--ink);padding:12px;border-radius:14px;text-align:left;font-size:14px;font-weight:600;line-height:1.25}
+.locChoices button small{display:block;font-weight:500;color:var(--mut);font-size:12px;margin-top:2px}
+.locChoices button.on{border-color:var(--acc);background:#fff6f0}
+.locChoices .floorBtn{padding:16px 14px;font-size:16px}
+.locChoices h4{grid-column:1/-1;margin:6px 2px 0;font-size:12px;color:var(--mut);font-weight:650}
+.plan{display:block;width:100%;height:auto;touch-action:manipulation;background:#fff}
+.plan .rm{fill:transparent;stroke:none;cursor:pointer}
+.plan .rm.on{fill:#e4e4e4}
+.plan .rl{font-family:Geist,system-ui,sans-serif;fill:#111;pointer-events:none}
+.floors{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:10px}
+.floorTile{display:flex;flex-direction:column;align-items:stretch;gap:4px;background:#fff;border:1.5px solid #d9dee7;border-radius:14px;padding:8px;text-align:left;color:var(--ink)}
+.floorTile img{width:100%;aspect-ratio:1;object-fit:contain;background:#fff;border-radius:8px}
+.floorTile b{font-size:18px;margin-top:4px}.floorTile small{font-size:12px;color:var(--mut);font-weight:500}
+.floorTile.on{border-color:var(--acc);background:#fff6f0}
+.doorEd{overflow-x:auto;border-radius:16px;border:1px solid var(--line);background:#f3f5f8;-webkit-overflow-scrolling:touch}
+.doorEd .wrap2{position:relative;width:1050px}
+.doorEd .wrap2 svg{display:block;width:100%;height:auto}
+.doorEd input{position:absolute;transform:translate(-50%,-50%);width:58px;padding:6px 4px;font-size:15px;font-weight:700;text-align:center;border:1.5px solid #ff6a13;border-radius:8px;background:#fff;color:#c24e00}
+.doorEd input.man{border-color:#475569;color:#334155;width:52px;font-size:13px}
+.doorEd input.dock{border-color:#0ea5e9;color:#0369a1}
+.doorEd input.chg{background:#fff6f0;box-shadow:0 0 0 3px rgba(255,106,19,.2)}
+.linkbtn{background:none;color:var(--lo);padding:0;font-weight:600;font-size:13px}
 </style>
 </head><body>
+
 <header>
-  <h1>Building Z Punch List</h1>
-  <div class="sub"><span id="who"></span><span id="sync"></span><button class="linkbtn" id="meBtn">Change name</button><button class="linkbtn" id="mgrBtn">Manager sign-in</button></div>
+  <img class="bldg" src="building.webp" alt="Harvard Integrations Building Z">
+  <h1>Punch Walk</h1>
+  <div class="sub"><span id="who"></span><span id="sync"></span></div>
+  <button class="demoBtn" id="demoBtn" type="button">▶ Demo walkthrough</button>
 </header>
 
 <div class="wrap" id="main" hidden>
   <div class="stats">
-    <div class="stat"><b id="sOpen">0</b><span>Open</span></div>
-    <div class="stat"><b id="sHigh" style="color:var(--hi)">0</b><span>High</span></div>
-    <div class="stat"><b id="sDone" style="color:var(--ok)">0</b><span>Done</span></div>
+    <div class="stat"><b id="sOpen">0</b><span>Open items</span></div>
+    <div class="stat"><b id="sHigh" style="color:var(--hi)">0</b><span>High priority</span></div>
+    <div class="stat"><b id="sDone" style="color:var(--ok)">0</b><span>Closed</span></div>
   </div>
   <div class="bar">
     <select id="fWho"><option value="">Everyone</option><option value="me">Just mine</option></select>
     <select id="fArea"><option value="">All areas</option></select>
+    <select id="fTo"><option value="">All teams</option><option value="bh">Beck &amp; Hofer</option><option value="hi">Harvard – all</option><option value="hi:Maintenance">HI – Maintenance</option><option value="hi:P²">HI – P²</option><option value="hi:Production">HI – Production</option><option value="hi:Safety">HI – Safety</option><option value="none">Not assigned</option></select>
     <select id="fStatus"><option value="Open">Open items</option><option value="">Open + done</option><option value="Done">Done only</option><option value="_appr">Approved – not in Procore yet</option><option value="_pc">In Procore</option><option value="_unappr">Open – not approved yet</option></select>
   </div>
   <div class="mgrbar" id="mgrBar" hidden><b>Manager</b><span id="mgrCount"></span><button id="apprAll">Approve all shown</button></div>
   <div class="tabs"><button class="on" data-tab="list">List</button><button data-tab="map">Map</button></div>
   <div class="bar">
-    <button class="btn" id="pdfBtn" style="flex:1">📄 Make PDF of this list</button>
+    <button class="btn" id="pdfBtn" style="flex:1">Export PDF report</button>
   </div>
   <div id="list"></div>
   <div id="mapView" hidden><div class="mapbox" id="mainMap"></div>
-    <div class="maptools"><span id="mapNote"></span><button class="linkbtn" style="color:#2563eb" id="zoomMain">Zoom in</button></div></div>
+    <div class="maptools"><span id="mapNote"></span><span><button class="linkbtn" id="doorEditBtn" hidden style="display:none"></button><button class="linkbtn" style="color:#2563eb" id="zoomMain">Zoom in</button></span></div></div>
 </div>
 
-<div class="wrap" id="locked" hidden>
-  <div class="empty"><h2>Need the team link</h2><p>Open this page from the link Clint sent you. It has the team code built in.</p></div>
-</div>
-
-<button class="fab" id="addBtn" hidden>＋ Add item</button>
-
-<!-- name -->
-<div class="sheet" id="nameSheet"><div class="panel">
-  <h2>Who's walking?</h2>
-  <p class="note">Your name goes on every item you add, so the list shows who found what.</p>
-  <label for="nameIn">Your name</label>
-  <input id="nameIn" autocomplete="name" placeholder="First and last name">
-  <div class="row"><button class="btn" id="nameSave">Start</button></div>
-</div></div>
+<button class="fab" id="addBtn" hidden>＋  New item</button>
 
 <!-- add / edit -->
 <div class="sheet" id="itemSheet"><div class="panel">
@@ -133,10 +223,11 @@ label{display:block;font-size:13px;font-weight:700;color:#334155;margin:12px 0 5
   <div class="photos" id="phGrid"></div>
   <input type="file" id="camIn" accept="image/*" capture="environment" hidden>
   <input type="file" id="libIn" accept="image/*" multiple hidden>
-  <label>Where is it? Tap the map</label>
+  <label>Where is it?</label>
+  <div class="crumbs" id="crumbs"></div>
   <div class="mapbox" id="pickMap"></div>
-  <div class="maptools"><span>Tap again to move the pin</span><button class="linkbtn" style="color:#2563eb" id="zoomPick">Zoom in</button></div>
-  <div class="rooms" id="roomPick" hidden></div>
+  <div class="maptools"><span id="pickHint">Tap a spot in production, or tap the office or break room</span><button class="linkbtn" style="color:#2563eb" id="zoomPick">Zoom in</button></div>
+  <div class="locChoices" id="locChoices"></div>
   <label for="areaIn">Area / location</label>
   <input id="areaIn" list="areaList" placeholder="Filled in from the map – add detail if needed">
   <datalist id="areaList"></datalist>
@@ -144,6 +235,18 @@ label{display:block;font-size:13px;font-weight:700;color:#334155;margin:12px 0 5
   <textarea id="descIn" placeholder="Describe the problem and what needs to be done"></textarea>
   <label>Priority</label>
   <div class="seg" id="priSeg"><button data-v="High">High</button><button data-v="Medium">Medium</button><button data-v="Low">Low</button></div>
+  <label>Who handles it?</label>
+  <div class="route" id="route">
+    <button class="hi" id="toHI" type="button" aria-haspopup="true"><svg class="hlogo" viewBox="0 0 529 460" aria-hidden="true"><g fill="#234a98"><path d="M228 0h105L110 460H5z"/><path d="M425 0h104L307 460H203z"/><path d="M253 165h92l-45 93h-92z"/></g><g fill="#8a9396"><path d="M343 0h72l-74 153h-72z"/><path d="M214 270h70l-92 190h-70z"/></g></svg><span class="nm"><b class="hiword">HARVARD<br>INTEGRATIONS</b></span><span class="chev">▾</span></button>
+    <button class="bh" id="toBH" type="button"><span class="nm"><img class="bhlogo" src="bh-logo.png" alt="Beck &amp; Hofer Construction"><small>Goes to Procore</small></span></button>
+    <div class="teams" id="teamMenu" hidden>
+      <button data-t="Maintenance"><i style="background:#f08c00"></i>Maintenance</button>
+      <button data-t="P²"><i style="background:#6d4aff"></i>P²</button>
+      <button data-t="Production"><i style="background:#12a150"></i>Production</button>
+      <button data-t="Safety"><i style="background:#e5383b"></i>Safety</button>
+    </div>
+  </div>
+  <div class="routeNote" id="routeNote">Tap the H to pick a Harvard team, or Beck &amp; Hofer for Procore.</div>
   <label for="tradeIn">Trade (optional)</label>
   <select id="tradeIn"><option value="">—</option><option>General / Carpentry</option><option>Electrical</option><option>Plumbing</option><option>HVAC</option><option>Fire / Life safety</option><option>Doors / Hardware</option><option>Overhead doors</option><option>Paint / Finishes</option><option>Flooring / Concrete</option><option>Roof / Envelope</option><option>Site / Exterior</option><option>Low voltage / Access control</option><option>Cleaning</option><option>Other</option></select>
   <div id="statusRow" hidden>
@@ -157,50 +260,163 @@ label{display:block;font-size:13px;font-weight:700;color:#334155;margin:12px 0 5
   <div class="row" id="delRow" hidden><button class="btn-danger" id="itemDel">Delete item</button></div>
 </div></div>
 
-<div class="sheet" id="mgrSheet"><div class="panel">
-  <h2>Manager sign-in<button id="mgrClose" aria-label="Close">×</button></h2>
-  <p class="note">For Clint only: approving items for Procore. Same sign-in as the project tracker.</p>
-  <label for="mgrEmail">Email</label><input id="mgrEmail" type="email" autocomplete="username">
-  <label for="mgrPass">Password</label><input id="mgrPass" type="password" autocomplete="current-password">
-  <div class="row"><button class="btn" id="mgrGo">Sign in</button></div>
+<div class="sheet" id="askSheet"><div class="panel" style="min-height:0;margin-top:30vh;border-radius:16px">
+  <h2 id="askT">Are you sure?</h2><p class="note" id="askB"></p>
+  <div class="row"><button class="btn2" id="askNo">Cancel</button><button class="btn-danger" id="askYes">Yes</button></div></div></div>
+<div class="sheet" id="doorSheet"><div class="panel" style="max-width:1100px">
+  <h2>Door names<button id="doorClose" aria-label="Close" type="button">×</button></h2>
+  <p class="note">Type the right name in any box, then Save. Orange = overhead doors, blue = dock, gray = walk-in doors. Scroll sideways to reach every door.</p>
+  <div class="doorEd" id="doorEd"></div>
+  <div class="row"><button class="btn2" id="doorReset" type="button">Reset to plan names</button><button class="btn" id="doorSave" type="button">Save door names</button></div>
 </div></div>
+<div class="tour" id="tour" hidden role="dialog" aria-live="polite">
+  <div class="tourTop"><span class="tourStep" id="tourStep"></span><button class="tourX" id="tourX" type="button">Exit demo</button></div>
+  <h3 id="tourT"></h3><p id="tourB"></p>
+  <div class="tourDots" id="tourDots"></div>
+  <div class="tourNav"><button class="btn2" id="tourBack" type="button">Back</button><button class="tourNext" id="tourNext" type="button">Next</button></div>
+</div>
+<div class="demoFlag" id="demoFlag" hidden>DEMO · sample items · nothing is saved</div>
 <div class="toast" id="toast"></div>
 
+<!-- siemonsma.org adapter: gives the punch list app the same claude.use() services it has as a Claude app,
+     backed by Firebase (team code in the link, typed name, owner sign-in for approvals). -->
+<style>
+.shimSheet{position:fixed;inset:0;background:rgba(13,19,32,.55);z-index:60;display:flex;align-items:flex-end;justify-content:center}
+.shimSheet[hidden]{display:none}
+.shimPanel{background:#fff;width:min(560px,100%);border-radius:22px 22px 0 0;padding:22px 18px calc(env(safe-area-inset-bottom) + 22px);font:16px/1.45 Geist,system-ui,sans-serif;color:#0d1320}
+@media(min-width:700px){.shimSheet{align-items:center}.shimPanel{border-radius:22px}}
+.shimPanel h3{margin:0 0 6px;font-size:21px}
+.shimPanel p{margin:0 0 12px;color:#6b7689;font-size:14px}
+.shimPanel input{width:100%;font:inherit;font-size:16px;padding:12px 13px;border:1px solid #d9dee7;border-radius:12px;margin:6px 0 10px}
+.shimPanel button{width:100%;font:inherit;font-weight:600;padding:14px;border:0;border-radius:12px;background:#0d1320;color:#fff}
+.shimPanel .alt{background:#eef1f5;color:#0d1320;margin-top:8px}
+.shimErr{color:#b42318;font-size:13px;min-height:18px}
+.shimLink{background:none;border:0;color:#ffb27f;font:600 13px Geist,system-ui,sans-serif;padding:0;margin-left:6px;cursor:pointer}
+</style>
+<div class="shimSheet" id="shimName" hidden><div class="shimPanel">
+  <h3>Who's walking?</h3><p>Your name goes on every item you add, so the list shows who found what.</p>
+  <input id="shimNameIn" autocomplete="name" placeholder="First and last name" maxlength="60">
+  <div class="shimErr" id="shimNameErr"></div><button id="shimNameGo" type="button">Start</button>
+</div></div>
+<div class="shimSheet" id="shimMgr" hidden><div class="shimPanel">
+  <h3>Manager sign-in</h3><p>For approving items for Procore. Same sign-in as the project tracker.</p>
+  <input id="shimEmail" type="email" autocomplete="username" placeholder="Email">
+  <input id="shimPass" type="password" autocomplete="current-password" placeholder="Password">
+  <div class="shimErr" id="shimMgrErr"></div><button id="shimMgrGo" type="button">Sign in</button><button class="alt" id="shimMgrX" type="button">Cancel</button>
+</div></div>
+<div class="shimSheet" id="shimLocked" hidden><div class="shimPanel">
+  <h3>Open the team link</h3><p>This page needs the link Clint sent you. It has the team code built in.</p>
+</div></div>
 <script src="../tracker/config.js"></script>
+<script>
+// claude.use() stand-in; the module below fills it in once Firebase is up
+(function () {
+  let ready; const P = new Promise(r => ready = r);
+  window.__shimReady = ready;
+  window.claude = {use: name => P.then(caps => caps[name] || null)};
+  const cache = {}, pending = {}, BLANK = "data:image/gif;base64,R0lGODlhAQABAAAAACwAAAAAAQABAAA=";
+  window.__photoCache = cache;
+  window.__photoLoad = id => cache[id] ? Promise.resolve(cache[id]) : (pending[id] ||= P.then(c => c.__getPhoto(id)).then(url => { cache[id] = url || BLANK; document.querySelectorAll(`img[data-ph="${CSS.escape(id)}"]`).forEach(i => i.src = cache[id]); delete pending[id]; return cache[id]; }));
+  window.__photo = id => { if (cache[id]) return cache[id]; window.__photoLoad(id); return BLANK; };
+})();
+</script>
 <script type="module">
-import {initializeApp,getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut,initializeFirestore,persistentLocalCache,persistentMultipleTabManager,connectFirestoreEmulator,collection,doc,query,where,onSnapshot,setDoc,deleteDoc,getDocs}
-  from "../tracker/vendor/firebase.js";
-
-const LIST = "Building Z";
-const AREAS = ["Production floor","Office – 1st floor","Office – 2nd floor","Break room","Restrooms","Conference room","Mechanical room","Electrical room","Shipping / Receiving docks","Overhead doors","Stairwell","Exterior – North","Exterior – South","Exterior – East","Exterior – West","Parking lot","Roof"];
-const $ = s => document.querySelector(s);
-const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const toast = (m, ms = 2600) => { const t = $("#toast"); t.textContent = m; t.style.display = "block"; clearTimeout(t._h); t._h = setTimeout(() => t.style.display = "none", ms); };
-const store = { get: k => { try { return localStorage.getItem(k) } catch { return null } }, set: (k, v) => { try { localStorage.setItem(k, v) } catch {} } };
-
-// team code: comes in the link (?k=...), then remembered on this phone
+import {initializeApp, getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, connectFirestoreEmulator, collection, doc, query, where, onSnapshot, setDoc, deleteDoc, getDoc} from "../tracker/vendor/firebase.js";
+const $s = id => document.getElementById(id);
+const store = {get: k => { try { return localStorage.getItem(k) } catch { return null } }, set: (k, v) => { try { localStorage.setItem(k, v) } catch {} }};
 const urlK = new URLSearchParams(location.search).get("k");
 if (urlK) store.set("punchK", urlK.trim());
 const K = urlK || store.get("punchK");
-if (!K) { $("#locked").hidden = false; throw new Error("no team code"); }
+const caps = {};
+if (!K) { $s("shimLocked").hidden = false; window.__shimReady(caps); throw new Error("no team code"); }
 
 const app = initializeApp(window.APP_CONFIG.firebase);
 const auth = getAuth(app);
-const OWNER = String(window.APP_CONFIG.ownerEmail || "").toLowerCase();
-let MGR = false;
 let db;
-try { db = initializeFirestore(app, {localCache: persistentLocalCache({tabManager: persistentMultipleTabManager()})}); }
-catch { db = initializeFirestore(app, {}); }
+try { db = initializeFirestore(app, {localCache: persistentLocalCache({tabManager: persistentMultipleTabManager()})}); } catch { db = initializeFirestore(app, {}); }
 if (window.APP_CONFIG.useEmulators && ["localhost", "127.0.0.1"].includes(location.hostname)) connectFirestoreEmulator(db, "127.0.0.1", 8080);
+const OWNER = String(window.APP_CONFIG.ownerEmail || "").toLowerCase();
+const user0 = await new Promise(r => { const u = onAuthStateChanged(auth, x => { u(); r(x); }); });
+const isOwner = !!(user0 && user0.emailVerified && (user0.email || "").toLowerCase() === OWNER);
 
+// typed name stands in for an account
+let ME = store.get("punchName") || "";
+if (!ME) {
+  $s("shimName").hidden = false; setTimeout(() => $s("shimNameIn").focus(), 50);
+  ME = await new Promise(r => { $s("shimNameGo").onclick = () => { const v = $s("shimNameIn").value.trim(); if (!v) { $s("shimNameErr").textContent = "Type your name first"; return; } store.set("punchName", v.slice(0, 60)); $s("shimName").hidden = true; r(v.slice(0, 60)); }; });
+}
+
+// header links: change name, manager sign-in / out
+addEventListener("DOMContentLoaded", () => {});
+const sub = document.querySelector("header .sub");
+if (sub) {
+  const ch = document.createElement("button"); ch.className = "shimLink"; ch.type = "button"; ch.textContent = "Change name";
+  ch.onclick = () => { $s("shimNameIn").value = ME; $s("shimName").hidden = false; $s("shimNameGo").onclick = () => { const v = $s("shimNameIn").value.trim(); if (!v) return; store.set("punchName", v.slice(0, 60)); location.reload(); }; };
+  const mg = document.createElement("button"); mg.className = "shimLink"; mg.type = "button"; mg.textContent = isOwner ? "Manager: sign out" : "Manager sign-in";
+  mg.onclick = () => { if (isOwner) { signOut(auth).then(() => location.reload()); return; } $s("shimEmail").value = OWNER; $s("shimMgr").hidden = false; };
+  sub.append(ch, mg);
+}
+$s("shimMgrX").onclick = () => $s("shimMgr").hidden = true;
+$s("shimMgrGo").onclick = async () => { try { await signInWithEmailAndPassword(auth, $s("shimEmail").value.trim(), $s("shimPass").value); location.reload(); } catch (e) { $s("shimMgrErr").textContent = "Sign-in failed: " + (e.code || e.message); } };
+
+// the app's paths → Firestore collections (every record carries the team code)
+const COLL = {punch: "punch", approvals: "punchAppr", settings: "punchSettings"};
+const wrapDoc = s => ({id: s.id, exists: s.exists(), data: () => { const d = {...(s.data() || {})}; delete d.k; return d; }, metadata: s.metadata});
+const wrapQuery = q => ({docs: q.docs.map(wrapDoc), size: q.size, empty: q.empty, metadata: q.metadata});
+const ref = (c, id) => ({
+  id,
+  set: d => setDoc(doc(db, COLL[c] || c, id), {...d, k: K}),
+  delete: () => deleteDoc(doc(db, COLL[c] || c, id)),
+  get: () => getDoc(doc(db, COLL[c] || c, id)).then(wrapDoc),
+  onSnapshot: (next, err) => onSnapshot(doc(db, COLL[c] || c, id), s => next(wrapDoc(s)), e => err && err(e))
+});
+const rid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+caps.db = {
+  doc: path => { const [c, id] = path.split("/"); return ref(c, id); },
+  collection: c => ({
+    doc: id => ref(c, id || rid()),
+    onSnapshot: (next, err) => onSnapshot(query(collection(db, COLL[c] || c), where("k", "==", K)), {includeMetadataChanges: true}, q => next(wrapQuery(q)), e => err && err(e))
+  })
+};
+caps.user = {id: async () => ME, isOwner: async () => isOwner, me: async () => ({name: ME}), profiles: async ids => Object.fromEntries(ids.map(i => [i, {name: i}]))};
+
+// photos: JPEG data URLs in punchPhotos, one record each
+const toURL = b => new Promise(ok => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(b); });
+async function fit(blob) {
+  let url = await toURL(blob); if (url.length < 880000) return url;
+  const img = new Image(); img.src = url; await img.decode();
+  for (const [max, q] of [[1300, .62], [1000, .55], [800, .5]]) {
+    const sc = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement("canvas");
+    c.width = Math.round(img.naturalWidth * sc); c.height = Math.round(img.naturalHeight * sc); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    url = c.toDataURL("image/jpeg", q); if (url.length < 880000) return url;
+  }
+  throw new Error("photo too large");
+}
+caps.assets = {upload: async blob => { const id = "ph" + rid(), img = await fit(blob); setDoc(doc(db, "punchPhotos", id), {k: K, img, at: new Date().toISOString()}); window.__photoCache[id] = img; return {id}; }};
+caps.__getPhoto = async id => { try { const s = await getDoc(doc(db, "punchPhotos", id)); return s.exists() ? s.data().img : null; } catch { return null; } };
+
+caps.downloads = {save: async ({filename, data}) => {
+  const file = new File([data], filename, {type: data.type || "application/pdf"});
+  if (navigator.canShare && navigator.canShare({files: [file]}) && /Android|iPhone|iPad/i.test(navigator.userAgent)) { try { await navigator.share({files: [file], title: filename}); return; } catch (e) { if (e.name === "AbortError") return; } }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = filename; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+}};
+window.__shimReady(caps);
+</script>
+
+<script>
+{
 // ---- Building Z 2D map (feet; north up). Shell, doors, office and areas come from the Building Z 3D tour model. ----
 const BZ = (() => {
   const nX = [7.92,36.26,43.17,71.5,80.75,109.08,116.03,144.37,255.67,284,290.88,319.21,328.42,356.75,363.75,392.08];
   const sX = [7.92,36.26,43.17,71.5,80.75,109.08,116.03,144.37,255.5,283.83,290.96,319.29,328.42,356.75,363.83,392.17];
   const nN = ["P11","P10","P09","P08","P05","P04","P03","P02"], sN = ["P14","P15","P16","P17","P21","P22","P23","P24"];
-  const doorsN = nN.map((n, i) => ({n, x0: nX[2 * i], x1: nX[2 * i + 1], side: "N"}));
-  const doorsS = sN.map((n, i) => ({n, x0: sX[2 * i], x1: sX[2 * i + 1], side: "S"}))
-    .concat([{n: "P19", x0: 165.89, x1: 174.89, side: "S", dock: 1}, {n: "P20", x0: 178.39, x1: 196.39, side: "S"}]);
+  // door ids and spots follow sheet A2.0; the names shown can be retyped (saved in settings/doors)
+  const NAMES = {}; const DEF = {P11: "Z1", P10: "Z2", P09: "Z3", P08: "Z4", P05: "Z5", P04: "Z6", P03: "Z7", P02: "Z8", P20: "Z9", P19: "Z10", P14: "Z11", P15: "Z12", P16: "Z13", P17: "Z14", P21: "Z15", P22: "Z16", P23: "Z17", P24: "Z18", P06: "ZD2", P01: "ZD3", P25: "ZD4", P18: "ZD5", P13: "ZD6", P12: "ZD7", P07: "ZD8"}; const nm = d => NAMES[d.id] || DEF[d.id] || d.id;
+  const man = (id, xc, side) => ({id, x0: xc - 2, x1: xc + 2, side, man: 1});
+  const doorsN = nN.map((n, i) => ({id: n, x0: nX[2 * i], x1: nX[2 * i + 1], side: "N"}))
+    .concat([man("P12", 5.3, "N"), man("P07", 159.6, "N"), man("P06", 246.4, "N"), man("P01", 394.7, "N")]);
+  const doorsS = sN.map((n, i) => ({id: n, x0: sX[2 * i], x1: sX[2 * i + 1], side: "S"}))
+    .concat([{id: "P19", x0: 165.89, x1: 174.89, side: "S", dock: 1}, {id: "P20", x0: 178.39, x1: 196.39, side: "S"}, man("P13", 5.3, "S"), man("P18", 159.6, "S"), man("P25", 394.7, "S")]);
   const lines = [21.98, 57.32, 94.9, 130.15, 269.82, 305.07, 342.65, 377.98];
   const cols = [37.47, 74.72, 111.14, 155.47, 198.14, 241.47, 288.8, 325.22, 362.47];
   const zones = [ // name, x0, x1, y0, y1 (checked first to last)
@@ -224,37 +440,37 @@ const BZ = (() => {
       return {name: "Exterior – " + side};
     }
     const z = zones.find(z => x >= z[1] && x <= z[2] && y >= z[3] && y <= z[4]);
-    const near = list => list.find(d => x >= d.x0 - 4 && x <= d.x1 + 4);
+    const near = list => list.filter(d => x >= d.x0 - 4 && x <= d.x1 + 4).sort((a, b) => Math.abs((a.x0 + a.x1) / 2 - x) - Math.abs((b.x0 + b.x1) / 2 - x))[0];
     const door = y < 30 ? near(doorsN) : y > 170 ? near(doorsS) : null;
     let name;
     if (z) name = z[0];
     else if (x > 148.3 && x < 251.7) name = "Center bay – " + (y < 100 ? "north" : "south");
     else {
       const i = lines.reduce((b, c, k) => Math.abs(c - x) < Math.abs(lines[b] - x) ? k : b, 0);
-      name = `${i < 4 ? "West" : "East"} production – line at ${doorsN[i].n}/${doorsS[i].n}, ${y < 100 ? "north" : "south"} half`;
+      name = `${i < 4 ? "West" : "East"} production – line at ${nm(doorsN[i])}/${nm(doorsS[i])}, ${y < 100 ? "north" : "south"} half`;
     }
-    if (door && !z) name = `${x < 200 ? "West" : "East"} production – ${door.side === "N" ? "north" : "south"} wall at door ${door.n}`;
-    else if (door && !/Dock/.test(z[0])) name += ` · at door ${door.n}`;
+    if (door && !z) name = `${x < 200 ? "West" : "East"} production – ${door.side === "N" ? "north" : "south"} wall at door ${nm(door)}`;
+    else if (door && !/Dock/.test(z[0])) name += ` · at door ${nm(door)}`;
     return {name};
   }
-  function svg({pins = [], pin = null, w = "100%", fs = 1}) {
+  function svg({pins = [], pin = null, w = "100%", fs = 1, noLabels = false}) {
     const t = (x, y, s, size = 7, a = "middle", fill = "#475569", wt = 600) => `<text x="${x}" y="${y}" font-size="${size * fs}" text-anchor="${a}" fill="${fill}" font-weight="${wt}" font-family="Helvetica,Arial,sans-serif">${s}</text>`;
     const r = (o, fill, st = "#94a3b8", sw = 1) => `<rect x="${o.x0}" y="${o.y0}" width="${o.x1 - o.x0}" height="${o.y1 - o.y0}" fill="${fill}" stroke="${st}" stroke-width="${sw}"/>`;
     let g = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${V.x} ${V.y} ${V.w} ${V.h}" width="${w}" style="display:block;touch-action:manipulation">`;
-    g += `<rect x="${V.x}" y="${V.y}" width="${V.w}" height="${V.h}" fill="#eef2e6"/>`;
+    g += `<rect x="${V.x}" y="${V.y}" width="${V.w}" height="${V.h}" fill="#f3f5f8"/>`;
     g += r({x0: -1, x1: 401, y0: -110, y1: -76}, "#d6dbe1", "none") + t(200, -90, "NORTH PARKING LOT", 8, "middle", "#64748b");
     g += r({x0: 153, x1: 249, y0: -76, y1: -68}, "#d6dbe1", "none");
-    g += r({x0: 0, x1: 400, y0: 0, y1: 200}, "#ffffff", "#334155", 2.5);
+    g += r({x0: 0, x1: 400, y0: 0, y1: 200}, "#ffffff", "#0d1320", 2.5);
     g += r({x0: 148.3, x1: 251.7, y0: 0, y1: 200}, "#f8fafc", "#cbd5e1", .6);
     for (const z of zones) g += r({x0: z[1], x1: z[2], y0: z[3], y1: z[4]}, "#eef2ff", "#a5b4fc", .6);
     g += `<line x1="0" y1="100" x2="400" y2="100" stroke="#cbd5e1" stroke-dasharray="4 4"/>`;
     for (const c of cols) g += `<rect x="${c - 1.3}" y="${98.7}" width="2.6" height="2.6" fill="#64748b"/>`;
     for (const x of lines) g += `<line x1="${x}" y1="6" x2="${x}" y2="194" stroke="#e2e8f0" stroke-width="1"/>`;
-    for (const d of doorsN) g += `<rect x="${d.x0}" y="-2.5" width="${d.x1 - d.x0}" height="5" fill="#f59e0b"/>` + t((d.x0 + d.x1) / 2, 12, d.n, 6.5, "middle", "#b45309", 700);
-    for (const d of doorsS) g += `<rect x="${d.x0}" y="197.5" width="${d.x1 - d.x0}" height="5" fill="${d.dock ? "#0ea5e9" : "#f59e0b"}"/>` + t((d.x0 + d.x1) / 2, 193, d.n, 6.5, "middle", d.dock ? "#0369a1" : "#b45309", 700);
-    g += r(office, "#e0f2fe", "#0369a1", 1.5) + t(201, -38, "OFFICE", 9, "middle", "#0369a1", 800) + t(201, -27, "2 story · tap for rooms", 6.5, "middle", "#0369a1", 500);
+    for (const d of doorsN) g += `<rect x="${d.x0}" y="-2.5" width="${d.x1 - d.x0}" height="5" fill="${d.man ? "#475569" : "#ff6a13"}"/>` + (noLabels ? "" : t((d.x0 + d.x1) / 2, 12, esc(nm(d)), d.man ? 5 : 6.5, "middle", d.man ? "#475569" : "#c24e00", 700));
+    for (const d of doorsS) g += `<rect x="${d.x0}" y="197.5" width="${d.x1 - d.x0}" height="5" fill="${d.dock ? "#0ea5e9" : d.man ? "#475569" : "#ff6a13"}"/>` + (noLabels ? "" : t((d.x0 + d.x1) / 2, 193, esc(nm(d)), d.man ? 5 : 6.5, "middle", d.dock ? "#0369a1" : d.man ? "#475569" : "#c24e00", 700));
+    g += r(office, "#e0f2fe", "#0369a1", 1.5) + `<rect x="196.8" y="-70.5" width="4.5" height="5" fill="#475569"/>` + t(212, -70.5, esc(NAMES.P00 || "ZD1"), 5, "middle", "#475569", 700) + t(201, -38, "OFFICE", 9, "middle", "#0369a1", 800) + t(201, -27, "2 floors · tap for rooms", 6.5, "middle", "#0369a1", 500);
     g += r(mech, "#e2e8f0", "#64748b", 1) + t(224, 208, "MECH", 5.5, "middle", "#475569");
-    g += r(annex, "#e0f2fe", "#0369a1", 1.2) + t(230.7, 226, "ANNEX", 7, "middle", "#0369a1", 800);
+    g += r(annex, "#e0f2fe", "#0369a1", 1.2) + t(230.7, 226, "BREAK RM", 6, "middle", "#0369a1", 800);
     g += t(74, 60, "WEST PRODUCTION", 11, "middle", "#94a3b8", 800) + t(326, 60, "EAST PRODUCTION", 11, "middle", "#94a3b8", 800) + t(200, 115, "CENTER BAY", 9, "middle", "#94a3b8", 800);
     g += t(205, 40, "Battery · crib · vending", 5.5, "middle", "#6366f1", 500) + t(205, 18, "Prefab · wire cage", 5.5, "middle", "#6366f1", 500) + t(205, 165, "Racking / receiving", 6, "middle", "#6366f1", 500);
     g += t(200, 262, "SOUTH SIDE · DOCK APRON", 8, "middle", "#64748b") + t(-22, 100, "WEST", 7, "middle", "#64748b") + t(422, 100, "EAST", 7, "middle", "#64748b");
@@ -266,52 +482,50 @@ const BZ = (() => {
     return g + "</svg>";
   }
   function toXY(svgEl, ev) { const p = svgEl.createSVGPoint(); p.x = ev.clientX; p.y = ev.clientY; const q = p.matrixTransform(svgEl.getScreenCTM().inverse()); return {x: Math.round(q.x * 10) / 10, y: Math.round(q.y * 10) / 10}; }
-  return {svg, place, toXY, rooms, V};
+  const allDoors = () => [...doorsN, ...doorsS].map(d => ({id: d.id, name: nm(d), xc: (d.x0 + d.x1) / 2, side: d.side, man: !!d.man, dock: !!d.dock}));
+  const setNames = o => { for (const k in NAMES) delete NAMES[k]; Object.assign(NAMES, o || {}); };
+  return {svg, place, toXY, rooms, V, allDoors, setNames};
 })();
 
-let ME = store.get("punchName") || "";
-let items = [], photoCache = {};
-const showWho = () => $("#who").innerHTML = ME ? `Walking as <b>${esc(ME)}</b>` : "";
 
-onAuthStateChanged(auth, u => {
-  MGR = !!(u && u.emailVerified && (u.email || "").toLowerCase() === OWNER);
-  $("#mgrBtn").textContent = MGR ? "Manager: sign out" : "Manager sign-in";
-  $("#mgrBar").hidden = !MGR; render();
-});
-$("#mgrBtn").onclick = () => MGR ? signOut(auth) : ($("#mgrEmail").value = OWNER, $("#mgrSheet").classList.add("on"));
-$("#mgrClose").onclick = () => $("#mgrSheet").classList.remove("on");
-$("#mgrGo").onclick = async () => {
-  try { await signInWithEmailAndPassword(auth, $("#mgrEmail").value.trim(), $("#mgrPass").value); $("#mgrSheet").classList.remove("on"); $("#mgrPass").value = ""; toast("Signed in as manager"); }
-  catch (e) { toast("Sign-in failed: " + (e.code || e.message), 5000); }
-};
-const MGRF = ["appr", "apprBy", "apprAt", "pc", "pcAt"];
-function keepMgr(d, it) { for (const f of MGRF) if (it && f in it) d[f] = it[f]; return d; }
-$("#apprAll").onclick = async () => {
-  const list = filtered().filter(it => !it.appr && it.status !== "Done");
-  if (!list.length) return toast("Nothing here to approve");
-  if (!confirm(`Approve ${list.length} item(s) for Procore?`)) return;
-  const now = new Date().toISOString();
-  await Promise.all(list.map(it => { const {id, _pending, ...d} = it; return setDoc(doc(db, "punch", id), {...d, appr: true, apprBy: ME || "Clint", apprAt: now}); }))
-    .then(() => toast(`Approved ${list.length}`)).catch(e => toast("Didn't save: " + (e.code || e.message), 6000));
-};
-function askName() { $("#nameIn").value = ME; $("#nameSheet").classList.add("on"); setTimeout(() => $("#nameIn").focus(), 50); }
-$("#nameSave").onclick = () => {
-  const v = $("#nameIn").value.trim(); if (!v) return toast("Type your name first");
-  ME = v.slice(0, 60); store.set("punchName", ME); $("#nameSheet").classList.remove("on"); showWho(); render();
-};
-$("#meBtn").onclick = askName;
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const toast = (m, ms = 2600) => { const t = $("#toast"); t.textContent = m; t.style.display = "block"; clearTimeout(t._h); t._h = setTimeout(() => t.style.display = "none", ms); };
+const store = { get: k => { try { return localStorage.getItem(k) } catch { return null } }, set: (k, v) => { try { localStorage.setItem(k, v) } catch {} } };
+const LIST = "Building Z";
+const AREAS = ["Production floor","Office – 1st floor","Office – 2nd floor","South annex","Battery charging bay","Racking / receiving","Exterior – north side","Exterior – south side / dock apron","Roof"];
+let DB = null, US = null, AS = null, DL = null, ME = "", MGR = false, NAMES = {};
+let DEMO = false; const REAL = {items: [], appr: {}};
+let items = [], APPR = {};
+const nameOf = id => NAMES[id] || (id === ME ? "Me" : "Team member");
+function ask(title, body) { return new Promise(ok => { $("#askT").textContent = title; $("#askB").textContent = body; $("#askSheet").classList.add("on"); $("#askYes").onclick = () => { $("#askSheet").classList.remove("on"); ok(true); }; $("#askNo").onclick = () => { $("#askSheet").classList.remove("on"); ok(false); }; }); }
 
-$("#main").hidden = false; $("#addBtn").hidden = false; showWho();
-if (!ME) askName();
+$("#main").hidden = false; $("#addBtn").hidden = false;
+$("#sync").textContent = "Connecting…";
 
-// live list
-const qItems = query(collection(db, "punch"), where("k", "==", K), where("list", "==", LIST));
-onSnapshot(qItems, {includeMetadataChanges: true}, snap => {
-  items = snap.docs.map(d => ({id: d.id, ...d.data(), _pending: d.metadata.hasPendingWrites}));
-  const pend = snap.metadata.hasPendingWrites, cache = snap.metadata.fromCache;
-  $("#sync").textContent = pend ? "· ⏳ saving…" : cache ? "· offline – will sync" : "· ✓ synced";
-  render();
-}, err => { console.error(err); toast("Can't reach the list: " + (err.code || err.message), 6000); $("#sync").textContent = "· ⚠ not connected"; });
+(async () => {
+  const to = setTimeout(() => $("#sync").textContent = "⚠ Can't reach saved data yet", 10000);
+  [DB, US, AS, DL] = await Promise.all(["db", "user", "assets", "downloads"].map(n => claude.use(n).catch(() => null)));
+  if (!DB) { clearTimeout(to); $("#sync").textContent = "⚠ Saving isn't available in this view"; return; }
+  if (US) { ME = (await US.id()) || ""; MGR = !!(await US.isOwner()); }
+  $("#mgrBar").hidden = !MGR;
+  DB.collection("punch").onSnapshot(snap => {
+    clearTimeout(to);
+    REAL.items = snap.docs.map(d => ({id: d.id, ...d.data(), _pending: d.metadata.hasPendingWrites})).filter(i => i.list === LIST);
+    if (DEMO) return;
+    items = REAL.items;
+    $("#sync").textContent = snap.metadata.hasPendingWrites ? "· ⏳ saving…" : snap.metadata.fromCache ? "· offline copy" : "· ✓ saved";
+    resolveNames(); render();
+  }, e => { clearTimeout(to); $("#sync").textContent = "⚠ " + (e.code || "error"); });
+  DB.doc("settings/doors").onSnapshot(d => applyDoors(d.exists ? (d.data().names || {}) : {}), () => {});
+  DB.collection("approvals").onSnapshot(snap => { REAL.appr = {}; snap.docs.forEach(d => REAL.appr[d.id] = d.data()); if (!DEMO) { APPR = REAL.appr; render(); } }, () => {});
+})();
+async function resolveNames() {
+  if (!US) return;
+  const ids = [...new Set(items.flatMap(i => [i.by, i.doneBy]).filter(Boolean))];
+  try { const ps = await US.profiles(ids); ids.forEach(id => NAMES[id] = (ps[id] && ps[id].name) || NAMES[id]); render(); } catch {}
+  try { const me = await US.me(); if (me && me.name) $("#who").innerHTML = `Walking as <b>${esc(me.name)}</b> `; } catch {}
+}
 
 function sorted(arr) {
   const rank = {High: 0, Medium: 1, Low: 2};
@@ -319,11 +533,17 @@ function sorted(arr) {
 }
 function numbering() { const m = {}; items.slice().sort((a, b) => (a.at || "").localeCompare(b.at || "")).forEach((it, i) => m[it.id] = i + 1); return m; }
 function filtered() {
+  const tf = $("#fTo").value;
+  const tok = it => !tf || (tf === "none" ? !it.to : tf.includes(":") ? it.to === "hi" && "hi:" + it.team === tf : it.to === tf);
   const w = $("#fWho").value, a = $("#fArea").value, s = $("#fStatus").value;
-  const st = it => s === "_appr" ? it.appr && !it.pc : s === "_pc" ? !!it.pc : s === "_unappr" ? !it.appr && it.status !== "Done" : !s || it.status === s;
-  return sorted(items.filter(it => (!w || it.by === ME) && (!a || it.area === a) && st(it)));
+  const st = it => { const ap = APPR[it.id]; return s === "_appr" ? ap && !ap.pc : s === "_pc" ? !!(ap && ap.pc) : s === "_unappr" ? !ap && it.status !== "Done" : !s || it.status === s; };
+  return sorted(items.filter(it => (!w || it.by === ME) && (!a || it.area === a) && st(it) && tok(it)));
 }
 const fmtT = iso => { if (!iso) return ""; const d = new Date(iso); return d.toLocaleDateString([], {month: "short", day: "numeric"}) + " " + d.toLocaleTimeString([], {hour: "numeric", minute: "2-digit"}); };
+const toLabel = it => it.to === "bh" ? "Beck & Hofer" : it.to === "hi" ? "Harvard · " + (it.team || "No team") : "";
+const toBadge = it => it.to ? `<span class="pill to-${it.to === "bh" ? "bh" : "hi"}">${esc(toLabel(it))}</span>` : "";
+const DEMOPH = {};
+const imgUrl = id => DEMOPH[id] || (window.__photo ? window.__photo(id) : "/_blob/" + encodeURIComponent(id));
 
 function render() {
   const areas = [...new Set(items.map(i => i.area).filter(Boolean))].sort();
@@ -333,20 +553,19 @@ function render() {
   $("#sOpen").textContent = items.filter(i => i.status !== "Done").length;
   $("#sHigh").textContent = items.filter(i => i.status !== "Done" && i.pri === "High").length;
   $("#sDone").textContent = items.filter(i => i.status === "Done").length;
+  if (MGR) $("#mgrCount").textContent = `B&H: ${items.filter(i => i.to === "bh" && !APPR[i.id] && i.status !== "Done").length} to approve · ${items.filter(i => APPR[i.id] && !APPR[i.id].pc).length} approved · ${items.filter(i => APPR[i.id] && APPR[i.id].pc).length} in Procore`;
   const nums = numbering(), list = filtered();
-  if (MGR) $("#mgrCount").textContent = `${items.filter(i => !i.appr && i.status !== "Done").length} waiting · ${items.filter(i => i.appr && !i.pc).length} approved, not in Procore · ${items.filter(i => i.pc).length} in Procore`;
-  $("#list").innerHTML = list.length ? list.map(it => `
-    <div class="card ${it.status === "Done" ? "done" : ""}" data-id="${it.id}">
-      ${it.photos ? `<img class="thumb" data-thumb="${it.id}" alt="">` : `<div class="nothumb">No photo</div>`}
+  $("#list").innerHTML = list.length ? list.map(it => { const ap = APPR[it.id], ph = Array.isArray(it.ph) ? it.ph : []; return `
+    <div class="card ${it.status === "Done" ? "done" : ""}" data-id="${esc(it.id)}">
+      ${ph.length ? `<img class="thumb" data-ph="${esc(ph[0])}" src="${imgUrl(ph[0])}" alt="">` : `<div class="nothumb">No photo</div>`}
       <div class="body">
         <div class="top"><span class="num">#${nums[it.id]}</span><span class="area">${esc(it.area || "No area")}</span>
-          <span class="pill p-${it.status === "Done" ? "Done" : esc(it.pri || "Medium")}">${it.status === "Done" ? "Done" : esc(it.pri || "Medium")}</span>${it.pc ? `<span class="pill pc">Procore #${esc(it.pc)}</span>` : it.appr ? `<span class="pill appr">Approved</span>` : ""}</div>
+          <span class="pill p-${it.status === "Done" ? "Done" : esc(it.pri || "Medium")}">${it.status === "Done" ? "Done" : esc(it.pri || "Medium")}</span>${ap && ap.pc ? `<span class="pill pc">Procore #${esc(ap.pc)}</span>` : ap ? `<span class="pill appr">Approved</span>` : ""}${toBadge(it)}</div>
         <div class="desc">${esc(it.desc)}</div>
-        <div class="meta">${esc(it.by)} · ${fmtT(it.at)}${it.trade ? " · " + esc(it.trade) : ""}${it.photos > 1 ? ` · ${it.photos} photos` : ""}${it._pending ? " · ⏳" : ""}</div>
+        <div class="meta">${esc(nameOf(it.by))} · ${fmtT(it.at)}${it.trade ? " · " + esc(it.trade) : ""}${ph.length > 1 ? ` · ${ph.length} photos` : ""}${it._pending ? " · ⏳" : ""}</div>
       </div>
-    </div>`).join("") : `<div class="empty">${items.length ? "Nothing matches these filters." : "No items yet. Tap <b>＋ Add item</b> to start the walk."}</div>`;
+    </div>`; }).join("") : `<div class="empty">${items.length ? "Nothing matches these filters." : "No items yet. Tap <b>＋  New item</b> to start the walk."}</div>`;
   drawMainMap(list, nums);
-  list.forEach(it => { if (it.photos) loadPhotos(it.id).then(ps => { const el = document.querySelector(`[data-thumb="${it.id}"]`); if (el && ps[0]) el.src = ps[0]; }); });
 }
 function drawMainMap(list, nums) {
   const pins = list.filter(it => typeof it.mx === "number").map(it => ({id: it.id, x: it.mx, y: it.my, label: nums[it.id], c: it.status === "Done" ? "Done" : it.pri || "Medium"}));
@@ -362,130 +581,320 @@ document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
 if (store.get("punchTab") === "map") document.querySelector('.tabs [data-tab="map"]').click();
 const zoomer = (btn, box) => $(btn).onclick = () => { const z = $(box).classList.toggle("zoom"); $(btn).textContent = z ? "Zoom out" : "Zoom in"; };
 zoomer("#zoomMain", "#mainMap"); zoomer("#zoomPick", "#pickMap");
-["#fWho", "#fArea", "#fStatus"].forEach(s => $(s).onchange = render);
+["#fWho", "#fArea", "#fStatus", "#fTo"].forEach(s => $(s).onchange = render);
 $("#list").onclick = e => { const c = e.target.closest(".card"); if (c) openItem(items.find(i => i.id === c.dataset.id)); };
 
-async function loadPhotos(id) {
-  if (photoCache[id]) return photoCache[id];
-  const p = getDocs(query(collection(db, "punchPhotos"), where("k", "==", K), where("item", "==", id)))
-    .then(s => s.docs.map(d => d.data()).sort((a, b) => (a.i ?? 0) - (b.i ?? 0)).map(d => d.img))
-    .catch(e => { delete photoCache[id]; console.error(e); return []; });
-  photoCache[id] = p; return p;
-}
+$("#apprAll").onclick = async () => {
+  const list = filtered().filter(it => !APPR[it.id] && it.status !== "Done" && it.to === "bh");
+  if (!list.length) return toast("No open Beck & Hofer items here to approve");
+  if (!await ask("Approve for Procore?", `Approve ${list.length} Beck & Hofer item(s) shown for Procore.`)) return;
+  const now = new Date().toISOString();
+  try { for (const it of list) await DB.doc("approvals/" + it.id).set({at: now}); toast(`Approved ${list.length}`); }
+  catch (e) { toast("Didn't save: " + (e.code || e.message), 6000); }
+};
 
-// photo shrink: max 1400px, JPEG; keeps each photo well under Firestore's 1 MB per record
+// photos: shrink on the phone, upload as assets, keep their ids on the item
 async function shrink(file) {
   const url = URL.createObjectURL(file);
   try {
     const img = new Image(); img.src = url; await img.decode();
-    for (const [max, q] of [[1400, .72], [1100, .6], [800, .55]]) {
-      const s = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
-      const c = document.createElement("canvas"); c.width = Math.round(img.naturalWidth * s); c.height = Math.round(img.naturalHeight * s);
-      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-      const d = c.toDataURL("image/jpeg", q); if (d.length < 850000) return d;
-    }
-    throw new Error("photo too large");
+    const s = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement("canvas"); c.width = Math.round(img.naturalWidth * s); c.height = Math.round(img.naturalHeight * s);
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    return await new Promise(ok => c.toBlob(ok, "image/jpeg", .75));
   } finally { URL.revokeObjectURL(url); }
 }
-
-// add / edit sheet
-let edit = null, shots = [], origShots = 0, pri = "Medium", status = "Open", pin = null, appr = false;
-$("#apSeg").onclick = e => { const b = e.target.closest("button"); if (b) { appr = b.dataset.v === "yes"; setSeg("#apSeg", b.dataset.v); } };
-function drawPick() { $("#pickMap").innerHTML = BZ.svg({pin}); }
-function showRooms(groups, base, cur) {
-  const box = $("#roomPick");
-  if (!groups) { box.hidden = true; box.innerHTML = ""; return; }
-  box.hidden = false;
-  box.innerHTML = groups.map(gr => `<b>${gr}</b>` + BZ.rooms[gr].map(rm => `<button data-g="${esc(gr)}" data-r="${esc(rm)}" class="${cur === gr + " – " + rm ? "on" : ""}">${esc(rm)}</button>`).join("")).join("");
+async function photoData(it) {
+  const ph = Array.isArray(it.ph) ? it.ph : [];
+  const out = [];
+  for (const id of ph) {
+    try { if (window.__photoLoad && !DEMOPH[id]) { out.push(await window.__photoLoad(id)); continue; } const b = await (await fetch(imgUrl(id))).blob(); out.push(await new Promise(ok => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(b); })); } catch (e) { console.error(e); }
+  }
+  return out;
 }
-$("#pickMap").onclick = e => {
-  const el = e.target.closest("svg"); if (!el) return;
-  pin = BZ.toXY(el, e); drawPick();
-  const pl = BZ.place(pin.x, pin.y);
-  $("#areaIn").value = pl.name; showRooms(pl.pick, pl.name);
-};
-$("#roomPick").onclick = e => { const b = e.target.closest("button"); if (!b) return; $("#areaIn").value = b.dataset.g + " – " + b.dataset.r; showRooms(BZ.place(pin.x, pin.y).pick, "", $("#areaIn").value); };
+
+let edit = null, shots = [], pri = "Medium", status = "Open", appr = false;
+// shots: [{id}] uploaded, or [{blob, url}] waiting to upload
 const setSeg = (sel, v) => document.querySelectorAll(sel + " button").forEach(b => b.classList.toggle("on", b.dataset.v === v));
 $("#priSeg").onclick = e => { const b = e.target.closest("button"); if (b) { pri = b.dataset.v; setSeg("#priSeg", pri); } };
 $("#stSeg").onclick = e => { const b = e.target.closest("button"); if (b) { status = b.dataset.v; setSeg("#stSeg", status); } };
+$("#apSeg").onclick = e => { const b = e.target.closest("button"); if (b) { appr = b.dataset.v === "yes"; setSeg("#apSeg", b.dataset.v); } };
+const shotSrc = s => s.id ? imgUrl(s.id) : s.url;
 function drawShots() {
-  $("#phGrid").innerHTML = shots.map((s, i) => `<div class="ph"><img src="${s}" alt=""><button data-rm="${i}">✕</button></div>`).join("")
-    + (shots.length < 6 ? `<div class="addph" id="camBtn">📷<br>Take photo</div><div class="addph" id="libBtn">🖼<br>From gallery</div>` : "");
+  $("#phGrid").innerHTML = shots.map((s, i) => `<div class="ph"><img ${s.id ? `data-ph="${esc(s.id)}"` : ""} src="${esc(shotSrc(s))}" alt=""><button data-rm="${i}">✕</button></div>`).join("")
+    + (shots.length < 6 ? `<div class="addph" id="camBtn"><svg width="26" height="22" viewBox="0 0 26 22" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 6h4l2-3h8l2 3h4v13H3z" stroke-linejoin="round"/><circle cx="13" cy="12" r="4"/></svg>Take photo</div><div class="addph" id="libBtn"><svg width="24" height="22" viewBox="0 0 24 22" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="3" width="20" height="16" rx="2"/><path d="M2 15l6-5 5 4 3-2 6 5"/><circle cx="16" cy="8" r="1.6"/></svg>Gallery</div>` : "");
 }
 $("#phGrid").onclick = e => {
   if (e.target.closest("#camBtn")) return $("#camIn").click();
   if (e.target.closest("#libBtn")) return $("#libIn").click();
-  const r = e.target.closest("[data-rm]"); if (r) { shots.splice(+r.dataset.rm, 1); drawShots(); return; }
-  const im = e.target.closest(".ph img"); if (im) window.open().document.write(`<img src="${im.src}" style="max-width:100%">`);
+  const r = e.target.closest("[data-rm]"); if (r) { shots.splice(+r.dataset.rm, 1); drawShots(); }
 };
 async function addFiles(files) {
-  for (const f of [...files].slice(0, 6 - shots.length)) { try { shots.push(await shrink(f)); } catch { toast("Couldn't use that photo"); } }
+  for (const f of [...files].slice(0, 6 - shots.length)) { try { const blob = await shrink(f); shots.push({blob, url: URL.createObjectURL(blob)}); } catch { toast("Couldn't use that photo"); } }
   drawShots();
 }
 $("#camIn").onchange = e => { addFiles(e.target.files); e.target.value = ""; };
 $("#libIn").onchange = e => { addFiles(e.target.files); e.target.value = ""; };
 
-async function openItem(it) {
-  if (!ME) return askName();
+
+// ---- Location picker: overview → office floor / break room → room → spot ----
+const PLANS = {"f1": {"x0": -5.15, "z0": -3.36, "w": 88.75, "h": 75.86, "label": "Office \u2013 1st floor", "rooms": [["100 Vestibule", 31, 46, 1, 16], ["101 Stair One", 46, 56.5, 0, 19], ["102 Conference", 57, 80.5, 3, 19], ["103 Office", 68, 80.5, 20, 31], ["104 Office", 68, 80.5, 31, 43], ["105 Office", 68, 80.5, 43, 54.5], ["106 Open Office", 35, 68, 19, 54.5], ["107 Men's", 44, 80.5, 55, 67.5], ["108 Women's", 16, 38, 56, 67.5], ["109 Fire Pump Room", 0, 11, 52, 67.5], ["110 Break Room", 0, 33, 3, 44], ["116 Elev. Equip", 28, 35, 45, 50.5]], "outline": [[0, 3, 80.6, 68], [31, 0, 57, 3]], "view": [-2, -2, 84.6, 72], "img": "plan-f1.png"}, "f2": {"x0": -3.28, "z0": -3.1, "w": 88.72, "h": 111.0, "label": "Office \u2013 2nd floor", "rooms": [["200 Training Room", 57, 80.5, 4, 36], ["201 Stair One", 46, 57, 0, 19], ["202 Ex. Office", 33, 46, 7, 22], ["203 Ex. Office", 20, 33, 7, 22], ["204 Ex. Office", 6, 20, 7, 22], ["205 Office", 0, 15, 31, 49], ["206 Office", 0, 15, 49, 67], ["207 Mech/Janitor", 21, 35, 50, 67], ["208 I.T.", 35, 44, 56, 67], ["209 Men's", 44, 53.5, 50, 67], ["210 Women's", 53.5, 63, 50, 67], ["211 Office", 69, 80.5, 38, 53], ["212 Office", 69, 80.5, 53, 67], ["213 Open Office", 15, 57, 22, 50], ["214 Open Office", 60, 81, 68, 104], ["215 Office", 48, 60, 68, 82], ["216 Office", 36, 48, 68, 82], ["217 Open Office", 15, 36, 68, 104], ["218 Conference", 36, 60, 87, 104], ["219 Stair Two", 3, 15, 71, 93], ["220 Storage", 57.5, 62.5, 37, 45]], "outline": [[0, 4, 80.6, 68], [15, 68, 81, 104], [3, 71, 15, 93]], "view": [-2, -1, 85, 107], "img": "plan-f2.png"}, "annex": {"x0": -1.5, "z0": -1.5, "w": 42.1, "h": 30.0, "label": "South break room", "rooms": [["112 Break Room", 0, 25, 0, 27, 9, 17], ["113 Women's", 17, 25, 5, 13.5], ["114 Men's", 25, 39.5, 9, 27], ["115 Janitor", 33, 39.5, 0, 9]], "outline": [[0, 0, 39.5, 27]], "view": [-2, -2, 43.5, 31], "img": "plan-annex.png"}};
+const OFF = {f1: [160.8, -68], f2: [160.8, -68], annex: [210.7, 210.2]}; // local ft → overview map ft
+let loc = null, view = {lv: "over"}; // loc: {lv:'prod'|'ext'|'f1'|'f2'|'annex', rm, x, y}
+const roomOf = (lv, x, y) => { const P = PLANS[lv]; if (!P) return null; return P.rooms.filter(r => x >= r[1] && x <= r[2] && y >= r[3] && y <= r[4]).sort((a, b) => (a[2] - a[1]) * (a[4] - a[3]) - (b[2] - b[1]) * (b[4] - b[3]))[0] || null; };
+function toOverview(l) { if (!l) return null; if (l.lv === "prod" || l.lv === "ext") return {x: l.x, y: l.y}; const o = OFF[l.lv]; return {x: o[0] + l.x, y: o[1] + l.y}; }
+function planSVG(lv, focus) {
+  const P = PLANS[lv];
+  let vb = P.view.slice();
+  if (focus) { const r = P.rooms.find(q => q[0] === focus); if (r) { const pad = 2.5; vb = [r[1] - pad, r[3] - pad, r[2] - r[1] + 2 * pad, r[4] - r[3] + 2 * pad]; } }
+  const k = Math.max(vb[2], vb[3]) / 85; // line weights scale with zoom
+  let g = `<svg class="plan" viewBox="${vb.join(" ")}" xmlns="http://www.w3.org/2000/svg"><rect x="${vb[0]}" y="${vb[1]}" width="${vb[2]}" height="${vb[3]}" fill="#fff"/>`;
+
+  for (const L of P.labels || []) g += `<text class="rl" x="${L[1]}" y="${L[2]}" text-anchor="middle" font-size="2" font-style="italic" fill="#666">${esc(L[0])}</text>`;
+  const sorted = P.rooms.slice().sort((a, b) => (b[2] - b[1]) * (b[4] - b[3]) - (a[2] - a[1]) * (a[4] - a[3]));
+  for (const r of sorted) {
+    const on = loc && loc.lv === lv && loc.rm === r[0], w = r[2] - r[1], h = r[4] - r[3];
+    g += `<rect class="rm${on ? " on" : ""}" data-rm="${esc(r[0])}" x="${r[1]}" y="${r[3]}" width="${w}" height="${h}" stroke-width="${.35 * k}"/>`;
+  }
+  g += `<image href="${P.img}" x="${P.x0}" y="${P.z0}" width="${P.w}" height="${P.h}" preserveAspectRatio="none" style="pointer-events:none"/>`;
+  for (const r of sorted) { const [num, ...rest] = r[0].split(" "), name = rest.join(" "), w = r[2] - r[1], h = r[4] - r[3];
+    const fs = Math.max(.9, Math.min(focus ? 2.6 * k : 2.3, w / Math.max(name.length, 4) * 1.5, h / 3.2)), cx = r[5] ?? r[1] + w / 2, cy = r[6] ?? r[3] + h / 2;
+    g += `<text class="rl" x="${cx}" y="${cy - fs * .15}" text-anchor="middle" font-size="${fs * 1.15}" font-weight="800">${esc(num)}</text><text class="rl" x="${cx}" y="${cy + fs * 1.05}" text-anchor="middle" font-size="${fs}" font-weight="500">${esc(name)}</text>`; }
+  if (loc && loc.lv === lv && typeof loc.x === "number") { const sz = focus ? Math.max(vb[2], vb[3]) / 40 : 1.6; g += `<circle cx="${loc.x}" cy="${loc.y}" r="${sz * 1.8}" fill="#dc2626" fill-opacity=".25"/><circle cx="${loc.x}" cy="${loc.y}" r="${sz * .8}" fill="#dc2626" stroke="#fff" stroke-width="${sz * .3}"/>`; }
+  return g + "</svg>";
+}
+function locName(l) {
+  if (!l) return "";
+  if (l.lv === "prod" || l.lv === "ext") return BZ.place(l.x, l.y).name;
+  return PLANS[l.lv].label + (l.rm ? " – " + l.rm : "");
+}
+function setLoc(l) { loc = l; $("#areaIn").value = locName(l); drawPick(); }
+function crumb(parts) { $("#crumbs").innerHTML = parts.map((p, i) => `<button type="button" data-go='${JSON.stringify(p.go)}'>${esc(p.t)}</button>`).join("<span>›</span>"); }
+function drawPick() {
+  const box = $("#pickMap"), ch = $("#locChoices"), hint = $("#pickHint");
+  box.classList.remove("zoom"); $("#zoomPick").textContent = "Zoom in";
+  const v = view, parts = [{t: "Building Z", go: {lv: "over"}}];
+  if (v.lv === "over") {
+    const p = toOverview(loc); box.innerHTML = BZ.svg({pin: loc && (loc.lv === "prod" || loc.lv === "ext") ? p : null});
+    hint.textContent = "Tap a spot in production or outside, or tap the office or break room";
+    ch.innerHTML = `<div class="big"><button type="button" data-go='{"lv":"office"}'>Front office<small>2 floors · pick a room</small></button><button type="button" data-go='{"lv":"annex"}'>Break room<small>South annex · pick a room</small></button></div>`;
+  } else if (v.lv === "office") {
+    parts.push({t: "Front office", go: {lv: "office"}});
+    box.innerHTML = `<div class="floors">${[["f1", "Floor 1", "Conference · offices · break room 110"], ["f2", "Floor 2", "Training · offices · mezzanine"]].map(([lv, t, sub]) => `<button type="button" class="floorTile${loc && loc.lv === lv ? " on" : ""}" data-go='{"lv":"${lv}"}'><img src="${PLANS[lv].img}" alt=""><b>${t}</b><small>${sub}</small></button>`).join("")}</div>`;
+    hint.textContent = "Which floor of the front office?"; ch.innerHTML = "";
+  } else if (v.lv in PLANS && !v.rm) {
+    if (v.lv !== "annex") parts.push({t: "Front office", go: {lv: "office"}});
+    parts.push({t: v.lv === "f1" ? "Floor 1" : v.lv === "f2" ? "Floor 2" : "Break room", go: {lv: v.lv}});
+    box.innerHTML = planSVG(v.lv); hint.textContent = "Tap a room on the plan or pick it below";
+    ch.innerHTML = `<h4>Rooms</h4>` + PLANS[v.lv].rooms.map(r => `<button type="button" class="${loc && loc.lv === v.lv && loc.rm === r[0] ? "on" : ""}" data-go='${JSON.stringify({lv: v.lv, rm: r[0]})}'>${esc(r[0])}</button>`).join("");
+  } else if (v.lv in PLANS && v.rm) {
+    if (v.lv !== "annex") parts.push({t: "Front office", go: {lv: "office"}});
+    parts.push({t: v.lv === "f1" ? "Floor 1" : v.lv === "f2" ? "Floor 2" : "Break room", go: {lv: v.lv}});
+    parts.push({t: v.rm, go: {lv: v.lv, rm: v.rm}});
+    box.innerHTML = planSVG(v.lv, v.rm); hint.textContent = "Tap the spot in the room";
+    ch.innerHTML = "";
+  }
+  crumb(parts);
+}
+function go(v) { view = v; requestAnimationFrame(() => { const m = $("#pickMap"); if (m && !DEMO) m.scrollIntoView({block: "nearest", behavior: "smooth"}); }); if (v.rm) { const r = PLANS[v.lv].rooms.find(q => q[0] === v.rm); if (!loc || loc.lv !== v.lv || loc.rm !== v.rm) setLoc({lv: v.lv, rm: v.rm, x: (r[1] + r[2]) / 2, y: (r[3] + r[4]) / 2, center: true}); else drawPick(); } else drawPick(); }
+$("#crumbs").onclick = e => { const b = e.target.closest("[data-go]"); if (b) go(JSON.parse(b.dataset.go)); };
+$("#locChoices").onclick = e => { const b = e.target.closest("[data-go]"); if (b) go(JSON.parse(b.dataset.go)); };
+$("#pickMap").onclick = e => {
+  const t = e.target.closest("[data-go]"); if (t) return go(JSON.parse(t.dataset.go));
+  const el = e.target.closest("svg"); if (!el) return;
+  const pt = BZ.toXY(el, e);
+  if (view.lv === "over" || view.lv === "office") {
+    const pl = BZ.place(pt.x, pt.y);
+    if (pl.pick && pl.pick.length === 2) return go({lv: "office"});
+    if (pl.pick) return go({lv: "annex"});
+    const inside = pt.x >= 0 && pt.x <= 400 && pt.y >= 0 && pt.y <= 200;
+    view = {lv: "over"}; setLoc({lv: inside ? "prod" : "ext", x: pt.x, y: pt.y});
+  } else if (view.lv in PLANS && !view.rm) {
+    const r = roomOf(view.lv, pt.x, pt.y);
+    if (r) go({lv: view.lv, rm: r[0]});
+  } else if (view.rm) {
+    setLoc({lv: view.lv, rm: view.rm, x: pt.x, y: pt.y});
+  }
+};
+
+let to = "", team = "";
+function drawRoute() {
+  $("#toHI").classList.toggle("on", to === "hi"); $("#toBH").classList.toggle("on", to === "bh");
+  const n = $("#routeNote");
+  n.innerHTML = to === "hi" && team ? `Sending to <b>Harvard Integrations · ${esc(team)}</b>` : to === "bh" ? "Sending to <b>Beck &amp; Hofer</b> · goes to Procore after you approve" : "Tap the H to pick a Harvard team, or Beck &amp; Hofer for Procore.";
+  n.classList.toggle("set", !!to);
+  document.querySelectorAll("#teamMenu button").forEach(b => b.classList.toggle("on", to === "hi" && b.dataset.t === team));
+  $("#teamMenu").hidden = true;
+  if (edit && MGR) $("#apprRow").hidden = to !== "bh";
+}
+$("#toHI").onclick = e => { e.stopPropagation(); $("#teamMenu").hidden = !$("#teamMenu").hidden; };
+$("#teamMenu").onclick = e => { const b = e.target.closest("button"); if (!b) return; e.stopPropagation(); to = "hi"; team = b.dataset.t; drawRoute(); };
+$("#toBH").onclick = () => { to = to === "bh" ? "" : "bh"; team = ""; drawRoute(); };
+document.addEventListener("click", e => { if (!e.target.closest("#route") && !e.target.closest("#tour")) $("#teamMenu").hidden = true; });
+function openItem(it) {
   edit = it || null;
   $("#itemTitle").textContent = it ? `Item #${numbering()[it.id]}` : "New item";
   $("#areaIn").value = it ? it.area || "" : "";
   $("#descIn").value = it ? it.desc || "" : "";
-  pin = it && typeof it.mx === "number" ? {x: it.mx, y: it.my} : null; drawPick(); showRooms(null);
-  if (pin) { const pl = BZ.place(pin.x, pin.y); if (pl.pick) showRooms(pl.pick, "", it.area); }
   $("#tradeIn").value = it ? it.trade || "" : "";
+  to = it ? it.to || "" : ""; team = it ? it.team || "" : ""; drawRoute();
+  loc = it && it.lv ? {lv: it.lv, rm: it.rm || "", x: it.lx, y: it.lz} : it && typeof it.mx === "number" ? {lv: "prod", x: it.mx, y: it.my} : null;
+  view = loc && PLANS[loc.lv] ? (loc.rm ? {lv: loc.lv, rm: loc.rm} : {lv: loc.lv}) : {lv: "over"}; drawPick();
   pri = it ? it.pri || "Medium" : "Medium"; setSeg("#priSeg", pri);
   status = it ? it.status || "Open" : "Open"; setSeg("#stSeg", status);
-  $("#statusRow").hidden = !it; $("#delRow").hidden = !it || (!!it.pc && !MGR);
-  appr = !!(it && it.appr); setSeg("#apSeg", appr ? "yes" : "no");
-  $("#apprRow").hidden = !(MGR && it);
-  $("#pcNote").textContent = it && it.pc ? `In Procore as item #${it.pc}` : it && it.appr ? `Approved by ${it.apprBy || "manager"} ${fmtT(it.apprAt)}` : "";
-  shots = []; origShots = 0; drawShots();
-  $("#itemSheet").classList.add("on");
-  if (it && it.photos) { shots = [...await loadPhotos(it.id)]; origShots = shots.length; drawShots(); }
+  $("#statusRow").hidden = !it; $("#delRow").hidden = !it;
+  const ap = it && APPR[it.id]; appr = !!ap; setSeg("#apSeg", appr ? "yes" : "no");
+  $("#apprRow").hidden = !(MGR && it && to === "bh");
+  $("#pcNote").textContent = ap && ap.pc ? `In Procore as item #${ap.pc}` : ap ? `Approved ${fmtT(ap.at)}` : "";
+  shots = (it && Array.isArray(it.ph) ? it.ph : []).map(id => ({id})); drawShots();
+  $("#itemSheet").classList.add("on"); $("#itemSheet").scrollTop = 0;
 }
-$("#addBtn").onclick = () => openItem(null);
+$("#addBtn").onclick = () => DB ? openItem(null) : toast("Saving isn't available yet");
 $("#itemClose").onclick = () => $("#itemSheet").classList.remove("on");
 
-const rid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+let saving = false;
 $("#itemSave").onclick = async () => {
+  if (saving) return;
   const area = $("#areaIn").value.trim().slice(0, 120), desc = $("#descIn").value.trim().slice(0, 3000);
   if (!desc) return toast("Describe the concern first");
-  if (!pin && !area) return toast("Tap the map (or type an area) first");
-  const now = new Date().toISOString();
-  const id = edit ? edit.id : rid();
-  const d = {k: K, list: LIST, area, desc, pri, trade: $("#tradeIn").value, status, photos: shots.length,
-    by: edit ? edit.by : ME, at: edit ? edit.at : now};
-  if (pin) { d.mx = pin.x; d.my = pin.y; }
-  keepMgr(d, edit);
-  if (MGR && edit && appr !== !!edit.appr) { if (appr) { d.appr = true; d.apprBy = ME || "Clint"; d.apprAt = now; } else { delete d.appr; delete d.apprBy; delete d.apprAt; } }
-  if (edit) { d.upd = now; d.updBy = ME; if (status === "Done" && edit.status !== "Done") { d.doneBy = ME; d.doneAt = now; } else if (edit.doneBy && status === "Done") { d.doneBy = edit.doneBy; d.doneAt = edit.doneAt; } }
-  store.set("punchLastArea", area);
-  $("#itemSheet").classList.remove("on");
-  const photosChanged = !edit || shots.length !== origShots || (await loadPhotos(id).catch(() => [])).some((p, i) => p !== shots[i]);
+  if (!loc && !area) return toast("Show where it is on the map (or type an area) first");
+  saving = true; const btn = $("#itemSave"); btn.textContent = "Saving…";
   try {
-    // writes go to the phone first and sync when there's signal, so don't wait on them
-    const jobs = [setDoc(doc(db, "punch", id), d)];
-    if (photosChanged) {
-      if (edit) { const old = await getDocs(query(collection(db, "punchPhotos"), where("k", "==", K), where("item", "==", id))); old.docs.forEach(o => jobs.push(deleteDoc(o.ref))); }
-      shots.forEach((img, i) => jobs.push(setDoc(doc(db, "punchPhotos", id + "_" + i + "_" + rid()), {k: K, item: id, img, i, at: now})));
-      photoCache[id] = Promise.resolve([...shots]);
+    const ph = [];
+    for (const s of shots) {
+      if (s.id) { ph.push(s.id); continue; }
+      if (!AS) throw new Error("photo uploads aren't available here");
+      const r = await AS.upload(s.blob); ph.push(r.id);
     }
-    toast(edit ? "Saved" : "Added ✓");
-    Promise.all(jobs).catch(e => { console.error(e); toast("Didn't save: " + (e.code || e.message), 6000); });
+    const now = new Date().toISOString();
+    const d = {list: LIST, area, desc, pri, trade: $("#tradeIn").value, status, ph, by: edit ? edit.by : ME, at: edit ? edit.at : now};
+    if (to) d.to = to; if (to === "hi" && team) d.team = team;
+    if (loc) { const o = toOverview(loc); d.mx = Math.round(o.x * 10) / 10; d.my = Math.round(o.y * 10) / 10; d.lv = loc.lv; if (loc.rm) d.rm = loc.rm; d.lx = Math.round(loc.x * 10) / 10; d.lz = Math.round(loc.y * 10) / 10; }
+    if (edit) { d.upd = now; if (status === "Done") { d.doneBy = edit.status === "Done" ? edit.doneBy || ME : ME; d.doneAt = edit.status === "Done" ? edit.doneAt || now : now; } }
+    const ref = edit ? DB.doc("punch/" + edit.id) : DB.collection("punch").doc();
+    await ref.set(d);
+    if (MGR && edit && to !== "bh" && APPR[edit.id]) await DB.doc("approvals/" + edit.id).delete();
+    else if (MGR && edit && appr !== !!APPR[edit.id]) { if (appr) await DB.doc("approvals/" + edit.id).set({at: now}); else await DB.doc("approvals/" + edit.id).delete(); }
+    $("#itemSheet").classList.remove("on"); toast(edit ? "Saved" : "Added ✓");
   } catch (e) { console.error(e); toast("Didn't save: " + (e.code || e.message), 6000); }
+  saving = false; btn.textContent = "Save item";
 };
 $("#itemDel").onclick = async () => {
-  if (!edit || !confirm("Delete this item and its photos?")) return;
+  if (!edit || !await ask("Delete this item?", "It comes off the list for good. Its photos stay in storage.")) return;
   const id = edit.id; $("#itemSheet").classList.remove("on");
-  try {
-    const old = await getDocs(query(collection(db, "punchPhotos"), where("k", "==", K), where("item", "==", id)));
-    await Promise.all([deleteDoc(doc(db, "punch", id)), ...old.docs.map(o => deleteDoc(o.ref))]);
-    delete photoCache[id]; toast("Deleted");
-  } catch (e) { toast("Couldn't delete: " + (e.code || e.message), 6000); }
+  try { await DB.doc("punch/" + id).delete(); if (APPR[id]) await DB.doc("approvals/" + id).delete(); toast("Deleted"); }
+  catch (e) { toast("Couldn't delete: " + (e.code || e.message), 6000); }
 };
 
-// PDF
+// ---------- Door names: typed by the manager, saved for everyone in settings/doors ----------
+let DOORS = {};
+function applyDoors(o) { DOORS = o || {}; BZ.setNames(DOORS); render(); if (typeof drawPick === "function" && $("#itemSheet").classList.contains("on")) drawPick(); }
+function openDoorEditor() {
+  const V = BZ.V, list = BZ.allDoors();
+  $("#doorEd").innerHTML = `<div class="wrap2">${BZ.svg({noLabels: true})}${list.map(d => `<input data-id="${esc(d.id)}" class="${d.man ? "man" : d.dock ? "dock" : ""}" value="${esc(d.name)}" maxlength="12" aria-label="Door ${esc(d.id)}" style="left:${((d.xc - V.x) / V.w * 100).toFixed(2)}%;top:${(((d.side === "N" ? (d.man ? -14 : 14) : (d.man ? 214 : 186)) - V.y) / V.h * 100).toFixed(2)}%">`).join("")}</div>`;
+  $("#doorSheet").classList.add("on");
+}
+$("#doorEd").oninput = e => { const i = e.target.closest("input"); if (i) i.classList.toggle("chg", i.value.trim() !== (DOORS[i.dataset.id] || i.dataset.id)); };
+$("#doorEditBtn").onclick = openDoorEditor;
+$("#doorClose").onclick = () => $("#doorSheet").classList.remove("on");
+$("#doorReset").onclick = () => document.querySelectorAll("#doorEd input").forEach(i => { i.value = i.dataset.id; i.classList.toggle("chg", i.dataset.id !== (DOORS[i.dataset.id] || i.dataset.id)); });
+$("#doorSave").onclick = async () => {
+  const names = {};
+  document.querySelectorAll("#doorEd input").forEach(i => { const v = i.value.trim().slice(0, 12); if (v && v !== i.dataset.id) names[i.dataset.id] = v; });
+  if (!DB) return toast("Saving isn't available here");
+  try { if (DEMO) applyDoors(names); else await DB.doc("settings/doors").set({names}); $("#doorSheet").classList.remove("on"); toast("Door names saved"); }
+  catch (e) { toast("Didn't save: " + (e.code || e.message), 6000); }
+};
+
+// ---------- Demo walkthrough: sample items in memory, real data untouched ----------
+const DEMO_DB = {
+  doc(path) { const [c, id] = path.split("/"); return {id, set: async d => demoSet(c, id, d), delete: async () => demoDel(c, id)}; },
+  collection(c) { return {doc: id => DEMO_DB.doc(c + "/" + (id || "demo" + Math.random().toString(36).slice(2, 8)))}; }
+};
+const DEMO_AS = {upload: async blob => { const id = "demo-ph-" + Math.random().toString(36).slice(2, 8); DEMOPH[id] = URL.createObjectURL(blob); return {id}; }};
+function demoSet(c, id, d) {
+  if (c === "settings") return;
+  if (c === "punch") { const i = items.findIndex(x => x.id === id); const it = {id, ...d}; if (i < 0) { items = [...items, it]; lastDemo = id; } else items = items.map(x => x.id === id ? it : x); }
+  else APPR = {...APPR, [id]: d};
+  render();
+}
+function demoDel(c, id) { if (c === "punch") items = items.filter(x => x.id !== id); else { const a = {...APPR}; delete a[id]; APPR = a; } render(); }
+let saved = null, step = 0, lastDemo = "";
+function demoSeed() {
+  DEMOPH["demo-bldg"] = "building.webp";
+  const t = m => new Date(Date.now() - m * 60000).toISOString();
+  items = [
+    {id: "d1", list: LIST, area: "West production – north wall at door Z3", desc: "Bottom seal on overhead door Z3 is torn and lets daylight through.", pri: "High", trade: "Overhead doors", status: "Open", ph: ["demo-bldg"], by: ME, at: t(42), mx: 94.9, my: 6, to: "bh"},
+    {id: "d2", list: LIST, area: "Battery charging bay", desc: "Eyewash station not mounted yet next to the chargers.", pri: "High", trade: "Fire / Life safety", status: "Open", ph: [], by: ME, at: t(35), mx: 163, my: 36, to: "hi", team: "Maintenance"},
+    {id: "d3", list: LIST, area: "Office – 2nd floor – 208 I.T.", desc: "Data drops labeled wrong at the rack.", pri: "Medium", trade: "Low voltage / Access control", status: "Open", ph: [], by: ME, at: t(20), mx: 214, my: -40, to: "hi", team: "P²"},
+    {id: "d4", list: LIST, area: "East production – line at Z7/Z16, south half", desc: "Floor marking for the line Z16 staging area is missing.", pri: "Low", trade: "Flooring / Concrete", status: "Open", ph: [], by: ME, at: t(12), mx: 305, my: 150, to: "hi", team: "Production"}];
+  APPR = {d1: {at: t(5)}};
+}
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function typeInto(el, text) { el.value = ""; for (const ch of text) { el.value += ch; await sleep(18); } }
+async function sampleShot() { try { const b = await (await fetch("building.webp")).blob(); shots = [{blob: b, url: "building.webp"}]; } catch { shots = []; } drawShots(); }
+const sheetOpen = () => $("#itemSheet").classList.contains("on");
+const closeSheet = () => $("#itemSheet").classList.remove("on");
+const listTab = () => document.querySelector('.tabs [data-tab="list"]').click();
+const STEPS = [
+  {t: "Welcome to the punch walk", b: "This demo uses sample items, so nothing you do here touches the real list. Tap Next to go through a walk step by step.", el: "header", go: () => { closeSheet(); listTab(); }},
+  {t: "Your numbers at a glance", b: "Open items, how many are high priority, and how many are closed. These update the moment anyone adds or closes an item.", el: ".stats", go: () => { closeSheet(); listTab(); }},
+  {t: "Every item on the list", b: "Each card shows where it is, the priority, who handles it and who found it. The colored edge is the priority. Tap a card to edit it.", el: "#list .card", go: () => { closeSheet(); listTab(); }},
+  {t: "Start a new item", b: "Walking the building and spot a problem? Tap New item. Let's add one together.", el: "#addBtn", go: () => { closeSheet(); listTab(); }},
+  {t: "1 · Take a photo", b: "Tap Take photo to use the camera, or Gallery for a picture you already took. Up to 6 photos per item. We added a sample photo here.", el: "#phGrid", go: async () => { if (!sheetOpen()) openItem(null); await sampleShot(); }},
+  {t: "2 · Tap where it is", b: "Tap the spot on the Building Z map. We dropped a pin at overhead door Z2 on the north wall.", el: "#pickMap", go: () => { if (!sheetOpen()) openItem(null); view = {lv: "over"}; setLoc({lv: "prod", x: 58, y: 18}); }},
+  {t: "In the office? Pick the floor", b: "Tap the front office on the map and it asks Floor 1 or Floor 2. The break room in the back takes you straight to its rooms.", el: "#pickMap", go: () => { go({lv: "office"}); }},
+  {t: "Then the room", b: "The real floor plan comes up with every room outlined. Tap a room on the plan or pick it from the list.", el: "#pickMap", go: () => { go({lv: "f1"}); }},
+  {t: "Then the exact spot", b: "It zooms into that room. Tap where the problem is, like this spot in 102 Conference. For our demo item we'll go back to door Z2.", el: "#pickMap", go: () => { go({lv: "f1", rm: "102 Conference"}); setLoc({lv: "f1", rm: "102 Conference", x: 72, y: 8}); }},
+  {t: "3 · The area fills itself in", b: "The map names the spot for you: production line, door number, office floor and room, or break room. Add detail if you want.", el: "#areaIn", go: () => { if (!sheetOpen()) openItem(null); view = {lv: "over"}; setLoc({lv: "prod", x: 58, y: 18}); }},
+  {t: "4 · Say what's wrong", b: "Describe the problem and what needs to happen. Your phone's keyboard mic works here, so you can talk instead of type.", el: "#descIn", go: async () => { if (!sheetOpen()) openItem(null); await typeInto($("#descIn"), "Door Z2 won't close all the way. Gap at the bottom, needs adjusting before occupancy."); }},
+  {t: "5 · Set the priority", b: "High, Medium or Low. High items show up red everywhere and in the PDF.", el: "#priSeg", go: () => { pri = "High"; setSeg("#priSeg", pri); }},
+  {t: "6 · Who handles it?", b: "Tap the H for a Harvard team: Maintenance, P², Production or Safety. That sends it to the right people.", el: "#route", go: () => { to = ""; team = ""; drawRoute(); $("#teamMenu").hidden = false; }},
+  {t: "…or Beck & Hofer", b: "Contractor items go to Beck & Hofer. Once you approve them, they get entered in Procore. This door is theirs, so we picked Beck & Hofer.", el: "#route", go: () => { to = "bh"; team = ""; drawRoute(); }},
+  {t: "7 · Save it", b: "Tap Save item and it's on the list for everyone right away, with your name and the time.", el: "#itemSave", go: () => {}},
+  {t: "It's on the list", b: "Here's the new item, saved with its photo, spot, priority and Beck & Hofer tag.", el: () => document.querySelector(`.card[data-id="${lastDemo}"]`) || document.querySelector("#list .card"), go: async () => { if (sheetOpen()) { $("#itemSave").click(); await sleep(400); } listTab(); }},
+  {t: "See it all on the map", b: "The Map tab shows every item as a numbered dot in its color. Tap a dot to open that item.", el: "#mainMap", go: () => { closeSheet(); document.querySelector('.tabs [data-tab="map"]').click(); }},
+  {t: "Filter by team", b: "Pick one team here, like Harvard – Maintenance or Beck & Hofer, to see just their items, then export a PDF for just them.", el: "#fTo", go: () => { listTab(); }},
+  {t: "Approve for Procore", b: "As the manager, you approve Beck & Hofer items here. Approved items get a purple tag, and they're the ones Claude enters in Procore.", el: "#mgrBar", go: () => { listTab(); }},
+  {t: "Export the PDF report", b: "One tap builds a clean PDF: the map with numbered dots first, then every item with photos, priority and who it's assigned to.", el: "#pdfBtn", go: () => { listTab(); }},
+  {t: "That's the walk", b: "Photo, tap the map, describe it, priority, who handles it, save. Exit the demo to get back to the real list.", el: "header", go: () => { listTab(); }}];
+async function showStep(i) {
+  step = Math.max(0, Math.min(STEPS.length - 1, i));
+  document.querySelectorAll(".tour-hi").forEach(e => e.classList.remove("tour-hi"));
+  const S = STEPS[step];
+  $("#tourStep").textContent = `Demo · step ${step + 1} of ${STEPS.length} · nothing is saved`;
+  $("#tourT").textContent = S.t; $("#tourB").textContent = S.b;
+  $("#tourDots").innerHTML = STEPS.map((_, k) => `<i class="${k <= step ? "on" : ""}"></i>`).join("");
+  $("#tourBack").disabled = step === 0; $("#tourBack").style.opacity = step === 0 ? .4 : 1;
+  $("#tourNext").textContent = step === STEPS.length - 1 ? "Finish" : "Next";
+  try { await S.go(); } catch (e) { console.error(e); }
+  const el = typeof S.el === "function" ? S.el() : document.querySelector(S.el);
+  if (el) { el.classList.add("tour-hi"); el.scrollIntoView({behavior: "smooth", block: "center"}); }
+}
+function startDemo() {
+  if (DEMO) return;
+  saved = {DB, AS, MGR, items, APPR};
+  DEMO = true; DB = DEMO_DB; AS = DEMO_AS; MGR = true;
+  demoSeed(); $("#mgrBar").hidden = false;
+  document.body.classList.add("demo"); $("#tour").hidden = false;
+  $("#fWho").value = ""; $("#fArea").value = ""; $("#fStatus").value = ""; $("#fTo").value = "";
+  render(); showStep(0);
+}
+function endDemo() {
+  if (!DEMO) return;
+  document.querySelectorAll(".tour-hi").forEach(e => e.classList.remove("tour-hi"));
+  closeSheet(); listTab();
+  DEMO = false; DB = saved.DB; AS = saved.AS; MGR = saved.MGR;
+  items = REAL.items; APPR = REAL.appr;
+  document.body.classList.remove("demo"); $("#demoFlag").hidden = true; $("#tour").hidden = true;
+  $("#mgrBar").hidden = !MGR; $("#fStatus").value = "Open"; render();
+}
+$("#demoBtn").onclick = startDemo;
+$("#tourX").onclick = endDemo;
+$("#tourNext").onclick = () => step === STEPS.length - 1 ? endDemo() : showStep(step + 1);
+$("#tourBack").onclick = () => showStep(step - 1);
+if (location.hash === "#demo") setTimeout(startDemo, 300);
+
 function loadScript(src) { return new Promise((ok, no) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); }
 const imgSize = src => new Promise(ok => { const i = new Image(); i.onload = () => ok([i.naturalWidth, i.naturalHeight]); i.onerror = () => ok([4, 3]); i.src = src; });
 
@@ -493,12 +902,12 @@ $("#pdfBtn").onclick = async () => {
   const list = filtered(); if (!list.length) return toast("Nothing to put in the PDF");
   const btn = $("#pdfBtn"); btn.disabled = true; btn.textContent = "Building PDF…";
   try {
-    if (!window.jspdf) await loadScript("../tracker/vendor/jspdf.umd.min.js");
+    if (!window.jspdf) await loadScript("jspdf.umd.min.js");
     const pdf = new window.jspdf.jsPDF({unit: "pt", format: "letter"});
     const W = 612, H = 792, M = 40, CW = W - 2 * M, nums = numbering();
     const C = {High: [220, 38, 38], Medium: [217, 119, 6], Low: [37, 99, 235], Done: [22, 163, 74]};
     const today = new Date().toLocaleDateString([], {year: "numeric", month: "long", day: "numeric"});
-    const f = [$("#fStatus").selectedOptions[0].text, $("#fArea").value || "All areas", $("#fWho").value ? "Items by " + ME : "All walkers"].join(" · ");
+    const f = [$("#fStatus").selectedOptions[0].text, $("#fArea").value || "All areas", $("#fTo").selectedOptions[0].text, $("#fWho").value ? "Items by " + nameOf(ME) : "All walkers"].join(" · ");
     let y;
     const head = first => {
       pdf.setFillColor(11, 17, 27); pdf.rect(0, 0, W, first ? 92 : 34, "F");
@@ -508,7 +917,7 @@ $("#pdfBtn").onclick = async () => {
         pdf.setFont("helvetica", "normal"); pdf.setFontSize(10); pdf.setTextColor(203, 213, 225);
         pdf.text(`Harvard Integrations · Tea, SD · ${today}`, M, 58); pdf.text(f, M, 74);
         y = 112;
-        const op = list.filter(i => i.status !== "Done"), walkers = [...new Set(list.map(i => i.by))].join(", ");
+        const op = list.filter(i => i.status !== "Done"), walkers = [...new Set(list.map(i => nameOf(i.by)))].join(", ");
         pdf.setTextColor(15, 23, 42); pdf.setFontSize(11); pdf.setFont("helvetica", "bold");
         pdf.text(`${list.length} items   ·   ${op.filter(i => i.pri === "High").length} high   ·   ${op.filter(i => i.pri === "Medium").length} medium   ·   ${op.filter(i => i.pri === "Low").length} low   ·   ${list.length - op.length} done`, M, y);
         pdf.setFont("helvetica", "normal"); pdf.setFontSize(9); pdf.setTextColor(100, 116, 139);
@@ -533,7 +942,7 @@ $("#pdfBtn").onclick = async () => {
     let lastArea = null;
     for (const it of list) {
       btn.textContent = `Building PDF… ${list.indexOf(it) + 1}/${list.length}`;
-      const photos = it.photos ? await loadPhotos(it.id) : [];
+      const photos = await photoData(it);
       const sizes = await Promise.all(photos.map(imgSize));
       const tag = it.status === "Done" ? "Done" : (it.pri || "Medium");
       pdf.setFontSize(10.5); pdf.setFont("helvetica", "normal");
@@ -562,7 +971,7 @@ $("#pdfBtn").onclick = async () => {
       y += 22; pdf.setFontSize(10.5); pdf.setTextColor(15, 23, 42);
       for (const l of lines) { if (y > H - 50) { pdf.addPage(); head(false); } pdf.text(l, x, y); y += 13; }
       pdf.setFontSize(8.5); pdf.setTextColor(100, 116, 139);
-      let meta = `Found by ${it.by} · ${fmtT(it.at)}`; if (it.status === "Done" && it.doneBy) meta += `   ·   Done by ${it.doneBy} · ${fmtT(it.doneAt)}`;
+      let meta = (it.to ? `To: ${toLabel(it)}   ·   ` : "") + `Found by ${nameOf(it.by)} · ${fmtT(it.at)}`; if (it.status === "Done" && it.doneBy) meta += `   ·   Done by ${nameOf(it.doneBy)} · ${fmtT(it.doneAt)}`; const ap = APPR[it.id]; if (ap && ap.pc) meta += `   ·   Procore #${ap.pc}`; else if (ap) meta += "   ·   Approved";
       pdf.text(meta, x, y + 1); y += 12;
       rows.forEach((r, ri) => {
         if (y + rowH[ri] > H - 40) { pdf.addPage(); head(false); }
@@ -574,203 +983,13 @@ $("#pdfBtn").onclick = async () => {
     const n = pdf.getNumberOfPages();
     for (let i = 1; i <= n; i++) { pdf.setPage(i); pdf.setFontSize(8); pdf.setTextColor(148, 163, 184); pdf.text(`Page ${i} of ${n}`, W - M, H - 20, {align: "right"}); pdf.text("Building Z Punch List · " + today, M, H - 20); }
     const name = `Building Z Punch List ${new Date().toISOString().slice(0, 10)}.pdf`;
-    const blob = pdf.output("blob"), file = new File([blob], name, {type: "application/pdf"});
-    if (navigator.canShare && navigator.canShare({files: [file]}) && /Android|iPhone|iPad/i.test(navigator.userAgent)) {
-      try { await navigator.share({files: [file], title: name}); } catch (e) { if (e.name !== "AbortError") pdf.save(name); }
-    } else pdf.save(name);
+    const blob = pdf.output("blob");
+    if (!DL) throw new Error("downloads aren't available here");
+    await DL.save({filename: name, data: blob});
   } catch (e) { console.error(e); toast("PDF failed: " + e.message, 6000); }
-  btn.disabled = false; btn.textContent = "📄 Make PDF of this list";
+  btn.disabled = false; btn.textContent = "Export PDF report";
 };
-</script>
-<script>
-/* Talk to type, for every text box on siemonsma.org.
-   Tap a text box and a mic appears at its right edge. Tap the mic and talk: the words go in where the
-   cursor is, as you speak. Tap the mic again (or start typing, or leave the box) to stop.
-   Uses the browser's own speech recognition (Chrome, Edge, Samsung Internet, Safari). Where the browser
-   has none (Firefox), no mic is shown. package.py inlines this file into every page it builds. */
-(function () {
-  "use strict";
-  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SR || window.__dictateLoaded) return;
-  window.__dictateLoaded = true;
 
-  var TEXT_TYPES = { "": 1, text: 1, search: 1, email: 1, url: 1 };
-  function isTextBox(el) {
-    if (!el || el.disabled || el.readOnly || el.dataset.noDictate !== undefined) return false;
-    if (el.tagName === "TEXTAREA") return true;
-    if (el.tagName === "INPUT") return TEXT_TYPES[(el.getAttribute("type") || "").toLowerCase()] === 1;
-    return false;
-  }
-
-  var css = document.createElement("style");
-  css.textContent =
-    ".dict-mic{position:fixed;z-index:2147483000;width:32px;height:32px;border:0;border-radius:50%;padding:0;margin:0;" +
-    "display:flex;align-items:center;justify-content:center;cursor:pointer;background:#3d8bff;color:#fff;" +
-    "box-shadow:0 2px 6px rgba(0,0,0,.35);-webkit-tap-highlight-color:transparent;touch-action:manipulation}" +
-    ".dict-mic svg{width:18px;height:18px;display:block}" +
-    ".dict-mic.on{background:#e5484d;animation:dict-pulse 1.2s ease-out infinite}" +
-    "@keyframes dict-pulse{0%{box-shadow:0 0 0 0 rgba(229,72,77,.6)}100%{box-shadow:0 0 0 12px rgba(229,72,77,0)}}" +
-    ".dict-tip{position:fixed;z-index:2147483001;left:50%;bottom:24px;transform:translateX(-50%);max-width:90vw;" +
-    "background:#121a27;color:#e9eef6;border:1px solid #26344c;border-radius:10px;padding:10px 14px;" +
-    "font:500 15px/1.4 system-ui,Arial,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.4)}" +
-    "@media (prefers-reduced-motion:reduce){.dict-mic.on{animation:none}}";
-  document.head.appendChild(css);
-
-  var MIC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/></svg>';
-  var btn = document.createElement("button");
-  btn.type = "button";
-  btn.className = "dict-mic";
-  btn.innerHTML = MIC;
-  btn.hidden = true;
-  btn.setAttribute("aria-label", "Talk to type");
-  btn.setAttribute("data-no-dictate", "");
-
-  var field = null;      // the text box the mic belongs to
-  var rec = null;        // live recognition session
-  var listening = false; // the mic is on (sessions may restart underneath)
-  var pre = "", post = ""; // text before and after the spoken part
-  var spoken = "";       // finished words from earlier sessions this time the mic was on
-  var raf = 0, tipTimer = 0;
-
-  function place() {
-    raf = 0;
-    if (!field || !document.contains(field)) { hide(); return; }
-    var r = field.getBoundingClientRect();
-    if (!r.width || r.bottom < 0 || r.top > innerHeight) { btn.style.display = "none"; return; }
-    btn.style.display = "";
-    var size = Math.max(24, Math.min(32, r.height - 6));
-    btn.style.width = btn.style.height = size + "px";
-    var top = field.tagName === "TEXTAREA" ? r.bottom - size - 4 : r.top + (r.height - size) / 2;
-    btn.style.top = Math.round(top) + "px";
-    btn.style.left = Math.round(r.right - size - 4) + "px";
-  }
-  function schedule() { if (field && !raf) raf = requestAnimationFrame(place); }
-  function show(el) {
-    if (field !== el) stop();
-    field = el;
-    if (!btn.isConnected) document.body.appendChild(btn);
-    btn.hidden = false;
-    place();
-  }
-  function hide() { stop(); field = null; btn.hidden = true; }
-
-  function tip(msg) {
-    var t = document.querySelector(".dict-tip");
-    if (!t) { t = document.createElement("div"); t.className = "dict-tip"; t.setAttribute("role", "status"); document.body.appendChild(t); }
-    t.textContent = msg;
-    clearTimeout(tipTimer);
-    tipTimer = setTimeout(function () { t.remove(); }, 5000);
-  }
-
-  function caret(el) {
-    try { return [el.selectionStart, el.selectionEnd]; } catch (e) { return null; } // email/url boxes have no cursor
-  }
-  function joinText(a, b) {
-    if (!b) return a;
-    if (!a) return b.charAt(0).toUpperCase() + b.slice(1);
-    if (/[.!?]\s*$/.test(a)) b = b.charAt(0).toUpperCase() + b.slice(1);
-    return /\s$/.test(a) ? a + b : a + " " + b;
-  }
-  function glue(a, b) { return a && b ? a + " " + b : a || b; }
-  function write(text) {
-    if (!field) return;
-    var mid = joinText(pre, text);
-    var tail = post && !/^\s/.test(post) && text ? " " + post : post;
-    var v = mid + tail;
-    if (field.maxLength > 0 && v.length > field.maxLength) v = v.slice(0, field.maxLength);
-    field.value = v;
-    var at = Math.min(mid.length, v.length);
-    try { field.setSelectionRange(at, at); } catch (e) {}
-    field.dispatchEvent(new Event("input", { bubbles: true }));
-  }
-
-  function session() {
-    rec = new SR();
-    rec.lang = document.documentElement.lang && document.documentElement.lang.length > 2 ? document.documentElement.lang : "en-US";
-    rec.interimResults = true;
-    // Android Chrome repeats words in continuous mode, so there each session is one phrase and we restart it.
-    rec.continuous = !/Android/i.test(navigator.userAgent);
-    var finals = "";
-    rec.onresult = function (e) {
-      var fin = "", live = "";
-      for (var i = 0; i < e.results.length; i++) {
-        var t = e.results[i][0].transcript;
-        if (e.results[i].isFinal) fin += t; else live += t;
-      }
-      finals = fin.trim();
-      write(glue(spoken, (fin + live).trim()));
-    };
-    rec.onerror = function (e) {
-      if (e.error === "not-allowed" || e.error === "service-not-allowed") {
-        tip("The microphone is blocked. Allow it for siemonsma.org in your browser's site settings, then tap the mic again.");
-        listening = false;
-      } else if (e.error === "network") {
-        tip("Talk to type needs an internet connection.");
-        listening = false;
-      } else if (e.error === "audio-capture") {
-        tip("No microphone found.");
-        listening = false;
-      }
-    };
-    rec.onend = function () {
-      spoken = glue(spoken, finals);
-      rec = null;
-      if (listening && field) {
-        try { session(); return; } catch (err) {}
-      }
-      finish();
-    };
-    rec.start();
-  }
-
-  function start() {
-    if (!field) return;
-    var c = caret(field), v = field.value;
-    if (c && c[0] != null) { pre = v.slice(0, c[0]); post = v.slice(c[1]); } else { pre = v; post = ""; }
-    spoken = "";
-    listening = true;
-    btn.classList.add("on");
-    btn.setAttribute("aria-label", "Stop talking");
-    try { session(); } catch (e) { listening = false; finish(); }
-  }
-  function stop() {
-    if (!listening && !rec) return;
-    listening = false;
-    if (rec) { try { rec.stop(); } catch (e) { finish(); } } else finish();
-  }
-  function finish() {
-    btn.classList.remove("on");
-    btn.setAttribute("aria-label", "Talk to type");
-    if (field && spoken) field.dispatchEvent(new Event("change", { bubbles: true }));
-    spoken = "";
-  }
-
-  // keep the cursor in the box when the mic is pressed, so the phone keyboard and focus stay put
-  btn.addEventListener("pointerdown", function (e) { e.preventDefault(); });
-  btn.addEventListener("mousedown", function (e) { e.preventDefault(); });
-  btn.addEventListener("click", function (e) {
-    e.preventDefault(); e.stopPropagation();
-    if (listening) stop(); else { if (field && document.activeElement !== field) field.focus(); start(); }
-  });
-
-  document.addEventListener("focusin", function (e) {
-    if (e.target === btn) return;
-    if (isTextBox(e.target)) show(e.target); else if (field) hide();
-  });
-  document.addEventListener("focusout", function (e) {
-    if (e.target !== field) return;
-    setTimeout(function () { if (field && document.activeElement !== field && document.activeElement !== btn) hide(); }, 150);
-  });
-  // typing yourself takes over from the mic
-  document.addEventListener("keydown", function (e) { if (listening && e.target === field && e.key.length === 1) stop(); }, true);
-  addEventListener("scroll", schedule, true);
-  addEventListener("resize", schedule);
-  if (window.visualViewport) { visualViewport.addEventListener("resize", schedule); visualViewport.addEventListener("scroll", schedule); }
-  new MutationObserver(function (list) {
-    for (var i = 0; i < list.length; i++) if (list[i].target !== btn && !btn.contains(list[i].target)) { schedule(); return; }
-  }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "style", "hidden"] });
-  document.addEventListener("visibilitychange", function () { if (document.hidden) stop(); });
-  if (document.activeElement && isTextBox(document.activeElement)) show(document.activeElement);
-})();
+}
 </script>
 </body></html>

@@ -102,9 +102,9 @@ shutil.copy(HERE / "maintenance/maintenance.src.html", site / "maintenance" / "i
 # private new building page: checklist and messages for the occupancy team (sign-in, team list in Firestore)
 (site / "occupancy").mkdir()
 shutil.copy(HERE / "occupancy/occupancy.src.html", site / "occupancy" / "index.html")
-# Building Z punch list (unlisted, noindex): team code in the link, items and photos in Firestore punch/punchPhotos
-(site / "punch").mkdir()
-shutil.copy(HERE / "punch/punch.src.html", site / "punch" / "index.html")
+# Building Z punch list (unlisted, noindex): the Claude app in sa/punch/app + Firebase adapter; team code in the link
+import subprocess, sys as _sys
+subprocess.run([_sys.executable, str(HERE / "punch/build_site.py")], check=True)
 # crew tag/nameplate photo app for Limble (photos go to Clint's Google Drive through his Apps Script; set the /exec URL in tags/config.js)
 shutil.copytree(HERE / "tags", site / "tags")
 # talk to type: every page gets the mic for its text boxes (dictate/dictate.js, inlined so it works offline too)
