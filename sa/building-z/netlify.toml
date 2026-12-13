@@ -1,0 +1,9 @@
+# Settings for the separate Building Z tour site (harvard-building-z.netlify.app).
+# That Netlify site uses site/building-z as its base directory, so it publishes just the tour.
+[build]
+  publish = "."
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
