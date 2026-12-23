@@ -120,5 +120,27 @@ caps.downloads = {save: async ({filename, data}) => {
   if (navigator.canShare && navigator.canShare({files: [file]}) && /Android|iPhone|iPad/i.test(navigator.userAgent)) { try { await navigator.share({files: [file], title: filename}); return; } catch (e) { if (e.name === "AbortError") return; } }
   const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = filename; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
 }};
+// reading labels: our own Netlify function (netlify/functions/read-plate.mjs) asks Claude, once its key is set there
+const READ = "/api/read-plate", fail = code => Object.assign(new Error(code), {code});
+async function sharp(blob) { // the saved picture is small; send a sharper one to be read
+  const u = URL.createObjectURL(blob);
+  try {
+    const img = new Image(); img.src = u; await img.decode();
+    for (const [max, q] of [[2400, .85], [2000, .8], [1600, .75]]) {
+      const sc = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement("canvas");
+      c.width = Math.round(img.naturalWidth * sc); c.height = Math.round(img.naturalHeight * sc); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      const url = c.toDataURL("image/jpeg", q); if (url.length < 3500000) return url;
+    }
+    throw fail("image_rejected");
+  } finally { URL.revokeObjectURL(u); }
+}
+caps.sample = {
+  limits: async () => { const r = await fetch(READ, {headers: {"x-walk-code": K}, cache: "no-store"}), j = await r.json(); if (!r.ok || !j.on) throw fail("off"); return {images: {maxCount: 1}}; },
+  json: async (prompt, {images}) => {
+    const r = await fetch(READ, {method: "POST", headers: {"content-type": "application/json", "x-walk-code": K}, body: JSON.stringify({prompt, images: [await sharp(images)]})});
+    let j = null; try { j = await r.json(); } catch {}
+    if (!r.ok) throw fail(j?.code || (r.status === 429 ? "rate_limited" : "failed")); if (!j) throw fail("invalid_json"); return j;
+  }
+};
 window.__shimReady(caps);
 </script>
