@@ -9,6 +9,8 @@
 <script>
 // The app itself is app.enc, scrambled with the team code, because this site's code is public.
 // The code rides after the # in the team link, so it is never sent to the web server.
+// a team link opened over the locked page only changes the part after the #, so load again
+addEventListener("hashchange", () => location.reload());
 (async () => {
   const say = (t, p) => { document.getElementById("t").textContent = t; document.getElementById("p").textContent = p; };
   const link = new URLSearchParams(location.hash.slice(1)).get("k"); let saved = null;
