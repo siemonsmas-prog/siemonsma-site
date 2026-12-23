@@ -285,7 +285,7 @@ const BZ = (() => {
   const sX = [7.92,36.26,43.17,71.5,80.75,109.08,116.03,144.37,255.5,283.83,290.96,319.29,328.42,356.75,363.83,392.17];
   const nN = ["P11","P10","P09","P08","P05","P04","P03","P02"], sN = ["P14","P15","P16","P17","P21","P22","P23","P24"];
   // door ids and spots follow sheet A2.0; the names shown can be retyped (saved in settings/doors)
-  const NAMES = {}; const DEF = {P11: "Z1", P10: "Z2", P09: "Z3", P08: "Z4", P05: "Z5", P04: "Z6", P03: "Z7", P02: "Z8", P20: "Z9", P19: "Z10", P14: "Z11", P15: "Z12", P16: "Z13", P17: "Z14", P21: "Z15", P22: "Z16", P23: "Z17", P24: "Z18", P06: "ZD2", P01: "ZD3", P25: "ZD4", P18: "ZD5", P13: "ZD6", P12: "ZD7", P07: "ZD8"}; const nm = d => NAMES[d.id] || DEF[d.id] || d.id;
+  const NAMES = {}; const DEF = {P11: "Z1", P10: "Z2", P09: "Z3", P08: "Z4", P05: "Z5", P04: "Z6", P03: "Z7", P02: "Z8", P20: "Z9", P19: "Z10", P14: "Z11", P15: "Z12", P16: "Z13", P17: "Z14", P21: "Z15", P22: "Z16", P23: "Z17", P24: "Z18", P06: "ZD4", P01: "ZD5", P25: "ZD6", P18: "ZD7", P13: "ZD8", P12: "ZD1", P07: "ZD2"}; const nm = d => NAMES[d.id] || DEF[d.id] || d.id;
   const man = (id, xc, side) => ({id, x0: xc - 2, x1: xc + 2, side, man: 1});
   const doorsN = nN.map((n, i) => ({id: n, x0: nX[2 * i], x1: nX[2 * i + 1], side: "N"}))
     .concat([man("P12", 5.3, "N"), man("P07", 159.6, "N"), man("P06", 246.4, "N"), man("P01", 394.7, "N")]);
@@ -342,7 +342,7 @@ const BZ = (() => {
     for (const x of lines) g += `<line x1="${x}" y1="6" x2="${x}" y2="194" stroke="#e2e8f0" stroke-width="1"/>`;
     for (const d of doorsN) g += `<rect x="${d.x0}" y="-2.5" width="${d.x1 - d.x0}" height="5" fill="${d.man ? "#475569" : "#ff6a13"}"/>` + (noLabels ? "" : t((d.x0 + d.x1) / 2, 12, esc(nm(d)), d.man ? 5 : 6.5, "middle", d.man ? "#475569" : "#c24e00", 700));
     for (const d of doorsS) g += `<rect x="${d.x0}" y="197.5" width="${d.x1 - d.x0}" height="5" fill="${d.dock ? "#0ea5e9" : d.man ? "#475569" : "#ff6a13"}"/>` + (noLabels ? "" : t((d.x0 + d.x1) / 2, 193, esc(nm(d)), d.man ? 5 : 6.5, "middle", d.dock ? "#0369a1" : d.man ? "#475569" : "#c24e00", 700));
-    g += r(office, "#e0f2fe", "#0369a1", 1.5) + `<rect x="196.8" y="-70.5" width="4.5" height="5" fill="#475569"/>` + t(212, -70.5, esc(NAMES.P00 || "ZD1"), 5, "middle", "#475569", 700) + t(201, -38, "OFFICE", 9, "middle", "#0369a1", 800) + t(201, -27, "2 floors · tap for rooms", 6.5, "middle", "#0369a1", 500);
+    g += r(office, "#e0f2fe", "#0369a1", 1.5) + `<rect x="196.8" y="-70.5" width="4.5" height="5" fill="#475569"/>` + t(212, -70.5, esc(NAMES.P00 || "ZD3"), 5, "middle", "#475569", 700) + t(201, -38, "OFFICE", 9, "middle", "#0369a1", 800) + t(201, -27, "2 floors · tap for rooms", 6.5, "middle", "#0369a1", 500);
     g += r(mech, "#e2e8f0", "#64748b", 1) + t(224, 208, "MECH", 5.5, "middle", "#475569");
     g += r(annex, "#e0f2fe", "#0369a1", 1.2) + t(230.7, 226, "BREAK RM", 6, "middle", "#0369a1", 800);
     g += t(74, 60, "WEST PRODUCTION", 11, "middle", "#94a3b8", 800) + t(326, 60, "EAST PRODUCTION", 11, "middle", "#94a3b8", 800) + t(200, 115, "CENTER BAY", 9, "middle", "#94a3b8", 800);
