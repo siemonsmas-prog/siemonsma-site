@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>IT Install</title>
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0d1320;color:#fff;font:17px/1.45 system-ui,sans-serif}main{max-width:420px;padding:24px;text-align:center}h1{font-size:24px;margin:0 0 8px}p{margin:0;color:#c3cbd8}</style>
+</head><body><main><h1 id="t">Opening…</h1><p id="p"></p></main>
+<script>
+// The app itself is app.enc, scrambled with the team code, because this site's code is public.
+// The code rides after the # in the team link, so it is never sent to the web server.
+(async () => {
+  const say = (t, p) => { document.getElementById("t").textContent = t; document.getElementById("p").textContent = p; };
+  const link = new URLSearchParams(location.hash.slice(1)).get("k"); let saved = null;
+  try { saved = localStorage.getItem("installK"); } catch {}
+  const open = async k => {
+    const buf = new Uint8Array(await (await fetch("app.enc", {cache: "no-cache"})).arrayBuffer()), te = new TextEncoder();
+    const base = await crypto.subtle.importKey("raw", te.encode(k), "PBKDF2", false, ["deriveKey"]);
+    const key = await crypto.subtle.deriveKey({name: "PBKDF2", hash: "SHA-256", salt: buf.slice(0, 16), iterations: 200000}, base, {name: "AES-GCM", length: 256}, false, ["decrypt"]);
+    return new TextDecoder().decode(await crypto.subtle.decrypt({name: "AES-GCM", iv: buf.slice(16, 28)}, key, buf.slice(28)));
+  };
+  let net = false;
+  for (const k of [link && link.trim(), saved].filter(Boolean)) {
+    try {
+      const html = await open(k);
+      try { localStorage.setItem("installK", k); } catch {}
+      window.__K = k; document.open(); document.write(html); document.close(); return;
+    } catch (e) { console.error(e); if (e instanceof TypeError) net = true; }
+  }
+  if (net) say("Can't load right now", "Check your signal and open the link again.");
+  else say("Open the team link", "This page needs the link Clint sent you. It has the team code built in.");
+})();
+</script></body></html>
