@@ -1,6 +1,7 @@
 # Netlify publishes the ready-built site/ folder as is; there is no build step.
 [build]
   publish = "site"
+  functions = "netlify/functions"
 
 [[headers]]
   for = "/tracker/sw.js"

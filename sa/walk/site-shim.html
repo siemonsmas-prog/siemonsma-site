@@ -117,5 +117,17 @@ async function fit(blob) {
 caps.assets = {upload: async blob => { const id = "ph" + rid(), img = await fit(blob); const w = setDoc(doc(db, "bzWalkPhotos", id), {k: K, img, at: new Date().toISOString()}); await Promise.race([w, new Promise(ok => setTimeout(ok, 4000))]); w.catch(() => {}); window.__photoCache[id] = img; return {id}; }, delete: id => deleteDoc(doc(db, "bzWalkPhotos", id))};
 caps.__getPhoto = async id => { try { const s = await getDoc(doc(db, "bzWalkPhotos", id)); return s.exists() ? s.data().img : null; } catch { return null; } };
 
+// reading photos: our own Netlify function (netlify/functions/read-plate.mjs) asks Claude, once its key is set there
+const READ = "/api/read-plate", fail = code => Object.assign(new Error(code), {code});
+caps.sample = {
+  limits: async () => { const r = await fetch(READ, {headers: {"x-walk-code": K}, cache: "no-store"}), j = await r.json(); if (!r.ok || !j.on) throw fail("off"); return {images: {maxCount: j.max}}; },
+  json: async (prompt, {images, signal}) => {
+    const pics = []; for (const b of images) pics.push(await fit(b));
+    const r = await fetch(READ, {method: "POST", headers: {"content-type": "application/json", "x-walk-code": K}, body: JSON.stringify({prompt, images: pics}), signal});
+    let j = null; try { j = await r.json(); } catch {}
+    if (!r.ok) throw fail(j?.code || (r.status === 429 ? "rate_limited" : "failed")); if (!j) throw fail("invalid_json"); return j;
+  }
+};
+
 window.__shimReady(caps);
 </script>
